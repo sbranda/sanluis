@@ -1,6 +1,6 @@
 # Merlo y San Luis — Guía de viaje (PWA)
 
-Itinerario de 9 días desde Buenos Aires: ida en micro, 4 días en Villa de Merlo, 3 en San Luis capital y vuelta.
+Itinerario configurable desde Buenos Aires (por defecto 9 días: ida en micro, 4 días en Villa de Merlo, 3 en San Luis capital y vuelta). En ⚙️ Configurar viaje se elige la cantidad de días (4 a 15) y cómo repartirlos entre Merlo y San Luis; los días que sobran se completan con días libres armados con los paseos de `EXTRAS`.
 
 ## Publicar en GitHub Pages
 1. Creá un repo `sanluis`.

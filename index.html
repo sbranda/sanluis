@@ -109,7 +109,7 @@
   }
   .modal-backdrop.open{display:flex;}
   .modal-card{
-    background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;
+    background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;max-height:calc(100vh - 32px);overflow-y:auto;
     font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
     box-shadow:0 10px 40px rgba(0,0,0,0.3);
   }
@@ -688,11 +688,11 @@
 <!-- HERO -->
 <div class="hero">
   <div class="photo hero-photo" data-q="Villa de Merlo San Luis sierras" aria-hidden="true"><span class="photo-ico">⛰️</span></div>
-  <button id="settingsBtn" aria-label="Configurar viaje">⚙️ Configurar fechas</button>
+  <button id="settingsBtn" aria-label="Configurar viaje">⚙️ Configurar viaje</button>
   <div class="hero-overlay">
     <div class="eyebrow" id="heroEyebrow">Guía interactiva · 9 días</div>
     <h1>Merlo y San Luis</h1>
-    <p>Sierras, arroyos, diques e historia puntana. 4 días en Villa de Merlo, 3 en San Luis capital y los viajes en micro desde Buenos Aires.</p>
+    <p id="heroSummary">Sierras, arroyos, diques e historia puntana. 4 días en Villa de Merlo, 3 en San Luis capital y los viajes en micro desde Buenos Aires.</p>
   </div>
 </div>
 
@@ -700,7 +700,13 @@
 <div class="modal-backdrop" id="settingsBackdrop">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h3 id="modalTitle">Configurar tu viaje</h3>
-    <p class="modal-sub">Elegí la fecha en que salís de Buenos Aires y los horarios de tus micros.</p>
+    <p class="modal-sub">Elegí cuántos días dura el viaje, la fecha en que salís de Buenos Aires y los horarios de tus micros.</p>
+
+    <label class="modal-label" for="totalDaysInput">Cantidad de días (con los dos viajes en micro)</label>
+    <select id="totalDaysInput" class="modal-input"></select>
+
+    <label class="modal-label" for="merloDaysInput">Cómo repartir los días</label>
+    <select id="merloDaysInput" class="modal-input"></select>
 
     <label class="modal-label" for="arrivalDateInput">Fecha de salida desde Buenos Aires</label>
     <input type="date" id="arrivalDateInput" class="modal-input">
@@ -1711,12 +1717,67 @@ const fromMin = (n)=>{
 };
 
 /* ===================== ARMADO DEL ITINERARIO (días dinámicos, fechas reales) ===================== */
-const ORDER = ["d1","d2","d3","d4","d5","d6","d7","d8","d9"];
+/* Día 1: micro de ida. Último día: micro de vuelta. En el medio se reparten los días entre
+   Villa de Merlo y San Luis capital. Si sobran días se agregan días libres con paseos de EXTRAS;
+   si faltan, se quitan los últimos bloques de cada ciudad (el primero de cada una siempre queda). */
+const MIN_DAYS = 4, MAX_DAYS = 15;
+const MERLO_BLOCKS = ["d2","d3","d4","d5"];
+const SANLUIS_BLOCKS = ["d6","d7","d8"];
 
-function buildScheduleDays(totalDays, startDateStr, outTime, backTime){
+function clampTotalDays(n){ return Math.max(MIN_DAYS, Math.min(MAX_DAYS, Math.round(Number(n) || 9))); }
+function defaultMerloDays(totalDays){
+  const middle = totalDays - 2;
+  return Math.max(1, Math.min(middle - 1, Math.round(middle * 4 / 7)));
+}
+function clampMerloDays(totalDays, merloDays){
+  const middle = totalDays - 2;
+  const n = Math.round(Number(merloDays));
+  if(!n) return defaultMerloDays(totalDays);
+  return Math.max(1, Math.min(middle - 1, n));
+}
+
+function freeDayBlock(zoneName, base, cityLabel, k){
+  const zone = EXTRAS.find(z=>z.zone === zoneName);
+  const places = zone ? zone.places : [];
+  const picks = places.length ? [places[(k * 2) % places.length], places[(k * 2 + 1) % places.length]] : [];
+  const times = ["10:00","16:00"];
+  return {
+    id: `libre-${base === 'Villa de Merlo' ? 'merlo' : 'sl'}-${k + 1}`,
+    title: `Día libre en ${cityLabel}`,
+    base,
+    narrative: "Día extra para descansar o sumar paseos opcionales. Más ideas en la sección Extras.",
+    stops: [...new Set(picks)].map((p, i)=>({
+      time: times[i] || "16:00", name: p.name, q: p.q, ico: p.ico,
+      desc: p.desc, tip: p.tip, price: p.price
+    }))
+  };
+}
+
+function planOrder(totalDays, merloDays){
+  const middle = totalDays - 2;
+  const slDays = middle - merloDays;
+  const merlo = [], sl = [];
+  // Merlo: los primeros bloques en orden; el último (d5, despedida) siempre cierra si hay 2+ días
+  if(merloDays <= MERLO_BLOCKS.length){
+    if(merloDays === 1) merlo.push(BLOCKS.find(b=>b.id === 'd2'));
+    else {
+      MERLO_BLOCKS.slice(0, merloDays - 1).forEach(id=>merlo.push(BLOCKS.find(b=>b.id === id)));
+      merlo.push(BLOCKS.find(b=>b.id === 'd5'));
+    }
+  } else {
+    MERLO_BLOCKS.slice(0, -1).forEach(id=>merlo.push(BLOCKS.find(b=>b.id === id)));
+    for(let k = 0; k < merloDays - MERLO_BLOCKS.length; k++) merlo.push(freeDayBlock('Villa de Merlo', 'Villa de Merlo', 'Merlo', k));
+    merlo.push(BLOCKS.find(b=>b.id === 'd5'));
+  }
+  SANLUIS_BLOCKS.slice(0, slDays).forEach(id=>sl.push(BLOCKS.find(b=>b.id === id)));
+  for(let k = 0; k < slDays - SANLUIS_BLOCKS.length; k++) sl.push(freeDayBlock('San Luis y alrededores', 'San Luis capital', 'San Luis', k));
+  return [BLOCKS.find(b=>b.id === 'd1'), ...merlo, ...sl, BLOCKS.find(b=>b.id === 'd9')];
+}
+
+function buildScheduleDays(totalDays, merloDays, startDateStr, outTime, backTime){
   const start = parseDateInput(startDateStr);
-  return ORDER.map((id, i)=>{
-    const block = BLOCKS.find(b=>b.id === id);
+  return planOrder(totalDays, merloDays).map((block, i)=>{
+    const id = block.id;
     const date = addDays(start, i);
     const day = { ...block, stops: block.stops.map(s=>({ ...s })), num: i + 1, date,
       weekday: formatWeekday(date), weekdayShort: formatWeekdayShort(date), dateLabel: formatDateShort(date) };
@@ -1735,11 +1796,11 @@ function buildScheduleDays(totalDays, startDateStr, outTime, backTime){
   });
 }
 
-let tripConfig = { totalDays: 9, arrivalDate: todayISO(), arrivalTime: "21:20", departureTime: "20:45" };
-let DAYS = buildScheduleDays(tripConfig.totalDays, tripConfig.arrivalDate, tripConfig.arrivalTime, tripConfig.departureTime);
+let tripConfig = { totalDays: 9, merloDays: 4, arrivalDate: todayISO(), arrivalTime: "21:20", departureTime: "20:45" };
+let DAYS = buildScheduleDays(tripConfig.totalDays, tripConfig.merloDays, tripConfig.arrivalDate, tripConfig.arrivalTime, tripConfig.departureTime);
 
 function rebuildDays(){
-  DAYS = buildScheduleDays(tripConfig.totalDays, tripConfig.arrivalDate, tripConfig.arrivalTime, tripConfig.departureTime);
+  DAYS = buildScheduleDays(tripConfig.totalDays, tripConfig.merloDays, tripConfig.arrivalDate, tripConfig.arrivalTime, tripConfig.departureTime);
 }
 
 /* ===================== FAUNA SEGÚN LAS FECHAS DEL VIAJE ===================== */
@@ -2025,8 +2086,8 @@ function buildExtrasSection(){
 
 /* ===================== CLIMA (Open-Meteo, sin API key) ===================== */
 const CIUDADES = [
-  { name:'Villa de Merlo', lat:-32.3429, lon:-65.0139, from:2, to:5 },
-  { name:'San Luis capital', lat:-33.3017, lon:-66.3378, from:6, to:8 }
+  { name:'Villa de Merlo', lat:-32.3429, lon:-65.0139 },
+  { name:'San Luis capital', lat:-33.3017, lon:-66.3378 }
 ];
 const WMO_DESC = {
   0:'Despejado', 1:'Mayormente despejado', 2:'Parcialmente nublado', 3:'Nublado',
@@ -2092,7 +2153,7 @@ async function loadClima(){
 
     html += `<div class="clima-city-title">📍 ${CIUDAD.name}</div><div class="clima-cards">`;
     DAYS.forEach((day, i)=>{
-      if(day.num < CIUDAD.from || day.num > CIUDAD.to) return;
+      if(day.base !== CIUDAD.name) return;
       const idx = dd.time.indexOf(useDates[i]);
       if(idx === -1) return;
       const max = Math.round(dd.temperature_2m_max[idx]);
@@ -2209,11 +2270,12 @@ function buildAjustesSection(){
     sec.querySelector('#resetCancel').addEventListener('click', ()=>{ resetConfirm.style.display = 'none'; resetAllBtn.style.display = 'block'; });
     sec.querySelector('#resetConfirmOk').addEventListener('click', async ()=>{
       for(const k of ['checklist-state','stop-checklists-state','visited-stops','trip-config','a11y']){ await appStorage.set(k, null); }
-      tripConfig = { totalDays: 9, arrivalDate: todayISO(), arrivalTime: '21:20', departureTime: '20:45' };
+      tripConfig = { totalDays: 9, merloDays: 4, arrivalDate: todayISO(), arrivalTime: '21:20', departureTime: '20:45' };
       rebuildDays();
       a11yState = { ...A11Y_DEFAULTS };
       applyA11y();
       updateHeroEyebrow();
+      updateHeroSummary();
       renderAll();
     });
   });
@@ -2454,6 +2516,31 @@ let pendingArrivalDate = tripConfig.arrivalDate;
 let pendingArrivalTime = tripConfig.arrivalTime;
 let pendingDepartureTime = tripConfig.departureTime;
 let pendingTotalDays = tripConfig.totalDays;
+let pendingMerloDays = tripConfig.merloDays;
+
+const totalDaysInput = document.getElementById('totalDaysInput');
+const merloDaysInput = document.getElementById('merloDaysInput');
+for(let n = MIN_DAYS; n <= MAX_DAYS; n++){
+  const o = document.createElement('option');
+  o.value = n; o.textContent = `${n} días`;
+  totalDaysInput.appendChild(o);
+}
+function fillMerloOptions(){
+  const middle = pendingTotalDays - 2;
+  merloDaysInput.innerHTML = '';
+  for(let m = 1; m <= middle - 1; m++){
+    const o = document.createElement('option');
+    o.value = m; o.textContent = `${m} en Merlo · ${middle - m} en San Luis`;
+    merloDaysInput.appendChild(o);
+  }
+  merloDaysInput.value = pendingMerloDays;
+}
+function updateHeroSummary(){
+  const p = document.getElementById('heroSummary');
+  if(!p) return;
+  const m = tripConfig.merloDays, sl = tripConfig.totalDays - 2 - m;
+  p.textContent = `Sierras, arroyos, diques e historia puntana. ${m} ${m === 1 ? 'día' : 'días'} en Villa de Merlo, ${sl} en San Luis capital y los viajes en micro desde Buenos Aires.`;
+}
 
 const arrivalDateInput = document.getElementById('arrivalDateInput');
 const arrivalTimeInput = document.getElementById('arrivalTimeInput');
@@ -2472,12 +2559,15 @@ function openSettings(){
   pendingArrivalTime = tripConfig.arrivalTime;
   pendingDepartureTime = tripConfig.departureTime;
   pendingTotalDays = tripConfig.totalDays;
+  pendingMerloDays = tripConfig.merloDays;
+  totalDaysInput.value = pendingTotalDays;
+  fillMerloOptions();
   arrivalDateInput.value = pendingArrivalDate;
   arrivalTimeInput.value = pendingArrivalTime;
   departureTimeInput.value = pendingDepartureTime;
   updateDeparturePreview();
   settingsBackdrop.classList.add('open');
-  arrivalDateInput.focus();
+  totalDaysInput.focus();
 }
 function closeSettingsModal(){
   settingsBackdrop.classList.remove('open');
@@ -2487,6 +2577,13 @@ function closeSettingsModal(){
 arrivalDateInput.addEventListener('change', ()=>{ pendingArrivalDate = arrivalDateInput.value || pendingArrivalDate; updateDeparturePreview(); });
 arrivalTimeInput.addEventListener('change', ()=>{ pendingArrivalTime = arrivalTimeInput.value || pendingArrivalTime; });
 departureTimeInput.addEventListener('change', ()=>{ pendingDepartureTime = departureTimeInput.value || pendingDepartureTime; updateDeparturePreview(); });
+totalDaysInput.addEventListener('change', ()=>{
+  pendingTotalDays = clampTotalDays(totalDaysInput.value);
+  pendingMerloDays = defaultMerloDays(pendingTotalDays);
+  fillMerloOptions();
+  updateDeparturePreview();
+});
+merloDaysInput.addEventListener('change', ()=>{ pendingMerloDays = clampMerloDays(pendingTotalDays, merloDaysInput.value); });
 settingsBtnEl.addEventListener('click', openSettings);
 document.getElementById('settingsCancel').addEventListener('click', closeSettingsModal);
 settingsBackdrop.addEventListener('click', (e)=>{ if(e.target === settingsBackdrop) closeSettingsModal(); });
@@ -2495,12 +2592,14 @@ document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && settingsBac
 document.getElementById('settingsApply').addEventListener('click', async ()=>{
   tripConfig = {
     totalDays: pendingTotalDays,
+    merloDays: clampMerloDays(pendingTotalDays, pendingMerloDays),
     arrivalDate: pendingArrivalDate,
     arrivalTime: pendingArrivalTime,
     departureTime: pendingDepartureTime
   };
   rebuildDays();
   updateHeroEyebrow();
+  updateHeroSummary();
   renderAll();
   settingsBackdrop.classList.remove('open');
   try{ await appStorage.set('trip-config', JSON.stringify(tripConfig)); }catch(err){}
@@ -2512,7 +2611,8 @@ async function loadTripConfig(){
     if(res && res.value){
       const saved = JSON.parse(res.value);
       if(saved && typeof saved.totalDays === 'number' && saved.arrivalDate){
-        tripConfig = { ...tripConfig, ...saved, totalDays: 9 };
+        const totalDays = clampTotalDays(saved.totalDays);
+        tripConfig = { ...tripConfig, ...saved, totalDays, merloDays: clampMerloDays(totalDays, saved.merloDays) };
         rebuildDays();
         return true;
       }
@@ -2526,6 +2626,7 @@ async function loadTripConfig(){
   await loadA11y();
   const hasConfig = await loadTripConfig();
   updateHeroEyebrow();
+  updateHeroSummary();
   renderAll();
   observePhotos(document.querySelector('.hero'));
   if(!hasConfig) openSettings();   // primera vez: pedir fechas y cantidad de días
