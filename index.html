@@ -1,0 +1,2554 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
+<title>Viaje a San Luis</title>
+<meta name="theme-color" content="#0E3B4F">
+<link rel="manifest" href="manifest.json?v=1">
+<link rel="icon" href="icon-192.svg">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+
+  :root{
+    --verde:#0E3B4F;
+    --verde-claro:#1F6F8B;
+    --terracota:#D2623A;
+    --ocre:#E8B05C;
+    --crema:#F5EFE3;
+    --crema-osc:#E9DFC9;
+    --indigo:#2B2A4C;
+    --texto:#2A2A28;
+    --gris:#6B6660;
+  }
+  *{box-sizing:border-box;}
+
+  /* ---------- ACCESSIBILITY ---------- */
+  .skip-link{
+    position:absolute;top:-100px;left:8px;z-index:99999;
+    background:var(--verde);color:#fff;padding:10px 16px;border-radius:8px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:13px;font-weight:700;text-decoration:none;
+    transition:top .15s;
+  }
+  .skip-link:focus{top:8px;}
+
+  a:focus-visible, button:focus-visible, input:focus-visible,
+  [tabindex]:focus-visible, .stop:focus-within{
+    outline:3px solid var(--ocre);
+    outline-offset:2px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important;}
+  }
+
+  .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+    overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+  }
+  html,body{margin:0;padding:0;}
+  html{height:100%;}
+  body{
+    background:var(--crema);
+    color:var(--texto);
+    font-family:'Iowan Old Style','Georgia',serif;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:90px;
+    overscroll-behavior-y:none;
+    min-height:100%;
+  }
+  .sans{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative;
+    height:54vh;
+    min-height:320px;
+    overflow:hidden;
+    background:var(--verde);
+  }
+  .hero img{
+    width:100%;height:100%;object-fit:cover;
+    opacity:0.55;
+  }
+  .hero-overlay{
+    position:absolute;inset:0;
+    background:linear-gradient(180deg, rgba(14,59,79,0.15) 0%, rgba(14,59,79,0.55) 70%, var(--crema) 100%);
+    display:flex;flex-direction:column;justify-content:flex-end;
+    padding:24px 20px 28px;
+  }
+  .eyebrow{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    text-transform:uppercase;letter-spacing:0.14em;font-size:11px;
+    color:var(--ocre);font-weight:600;margin-bottom:8px;
+  }
+  .hero h1{
+    color:#fff;font-size:2.1rem;line-height:1.05;margin:0 0 8px;
+    font-weight:700;text-shadow:0 2px 14px rgba(0,0,0,0.35);
+  }
+  .hero p{
+    color:#EFE7D6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:13.5px;margin:0;max-width:32em;line-height:1.5;
+  }
+  #settingsBtn{
+    position:absolute;top:16px;right:16px;z-index:50;
+    height:38px;border-radius:20px;border:1.5px solid rgba(255,255,255,0.4);
+    background:rgba(0,0,0,0.55);font-size:15px;color:#fff;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    padding:0 14px;font-weight:700;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    backdrop-filter:blur(4px);
+  }
+
+  /* ---------- SETTINGS MODAL ---------- */
+  .modal-backdrop{
+    display:none;position:fixed;inset:0;z-index:8000;
+    background:rgba(20,30,25,0.55);
+    align-items:center;justify-content:center;padding:20px;
+  }
+  .modal-backdrop.open{display:flex;}
+  .modal-card{
+    background:#fff;border-radius:16px;padding:22px 20px;max-width:380px;width:100%;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    box-shadow:0 10px 40px rgba(0,0,0,0.3);
+  }
+  .modal-card h3{margin:0 0 4px;color:var(--verde);font-size:1.2rem;}
+  .modal-sub{font-size:12.5px;color:var(--gris);margin:0 0 18px;line-height:1.4;}
+  .modal-label{display:block;font-size:12.5px;font-weight:700;color:var(--verde);margin:14px 0 8px;}
+  .modal-input{
+    width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--crema-osc);
+    background:var(--crema);color:var(--texto);font-size:14px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .weekday-grid{display:grid;grid-template-columns:repeat(4, 1fr);gap:7px;}
+  .weekday-chip{
+    padding:9px 0;border-radius:9px;border:1.5px solid var(--crema-osc);background:var(--crema);
+    color:var(--texto);font-size:12.5px;font-weight:600;cursor:pointer;text-align:center;
+  }
+  .weekday-chip.active{background:var(--verde);border-color:var(--verde);color:#fff;}
+  .day-stepper{
+    display:flex;align-items:center;justify-content:center;gap:18px;
+    background:var(--crema);border-radius:12px;padding:10px;
+  }
+  .stepper-btn{
+    width:38px;height:38px;border-radius:50%;border:none;background:var(--terracota);
+    color:#fff;font-size:20px;font-weight:700;cursor:pointer;line-height:1;
+  }
+  .stepper-btn:disabled{opacity:0.35;cursor:default;}
+  #dayCount{font-size:1.4rem;font-weight:700;color:var(--verde);min-width:28px;text-align:center;}
+  .modal-hint{font-size:11px;color:var(--gris);text-align:center;margin:8px 0 0;}
+  .modal-actions{display:flex;gap:10px;margin-top:20px;}
+  .modal-btn-secondary, .modal-btn-primary{
+    flex:1;padding:11px 0;border-radius:10px;border:none;font-weight:700;font-size:13.5px;cursor:pointer;
+  }
+  .modal-btn-secondary{background:var(--crema);color:var(--gris);}
+  .modal-btn-primary{background:var(--terracota);color:#fff;}
+
+  /* ---------- NAV TABS ---------- */
+  .tabbar{
+    position:sticky;top:0;z-index:5000;
+    background:var(--crema);
+    display:flex;overflow-x:auto;gap:6px;
+    padding:10px 14px;border-bottom:1px solid var(--crema-osc);
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+  .tabbar::-webkit-scrollbar{display:none;}
+  .tab{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    flex:0 0 auto;
+    padding:7px 14px;border-radius:99px;
+    background:transparent;border:1px solid var(--crema-osc);
+    color:var(--gris);font-size:13px;font-weight:600;
+    cursor:pointer;white-space:nowrap;transition:all .15s;
+  }
+  .tab.active{background:var(--verde);color:#fff;border-color:var(--verde);}
+
+  /* ---------- SECTIONS ---------- */
+  .section{display:none;padding:18px 18px 6px;max-width:680px;margin:0 auto;}
+  .section.active{display:block;animation:fadein .25s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .day-banner{
+    background:var(--verde);color:#fff;border-radius:14px;
+    padding:16px 18px;margin-bottom:4px;
+    position:relative;overflow:hidden;
+  }
+  .day-banner::after{
+    content:'';position:absolute;right:-20px;top:-20px;width:120px;height:120px;
+    background:radial-gradient(circle, rgba(232,176,92,0.25), transparent 70%);
+  }
+  .day-banner .num{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:var(--ocre);font-weight:700;
+  }
+  .day-banner h2{margin:2px 0 4px;font-size:1.5rem;}
+  .day-banner .base{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:12.5px;color:#D9E5DC;
+  }
+  .narrative{
+    font-style:italic;color:var(--gris);font-size:14.5px;line-height:1.55;
+    margin:14px 2px 18px;
+  }
+
+  /* ---------- STOP CARD ---------- */
+  .stop{
+    background:#fff;border-radius:14px;overflow:hidden;margin-bottom:16px;
+    box-shadow:0 1px 3px rgba(0,0,0,0.06);
+    border:1px solid var(--crema-osc);
+  }
+  .stop img{width:100%;height:170px;object-fit:cover;display:block;background:var(--crema-osc);}
+  .stop-body{padding:14px 16px 16px;}
+  .stop-time{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    display:inline-block;background:var(--ocre);color:var(--verde);
+    font-weight:700;font-size:11.5px;padding:3px 9px;border-radius:6px;margin-bottom:8px;
+  }
+
+  .stop-head-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .visited-toggle{
+    display:flex;align-items:center;gap:5px;cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:11.5px;font-weight:700;color:var(--gris);user-select:none;
+  }
+  .visited-toggle input{width:16px;height:16px;accent-color:var(--verde-claro);}
+  .visited-toggle input:checked ~ span{color:var(--verde-claro);}
+  .stop.is-visited{border-color:var(--verde-claro);background:#FBFBF6;}
+  .stop.is-visited img{filter:saturate(0.55) brightness(0.92);}
+  .stop.is-visited .stop-time{background:var(--verde-claro);color:#fff;}
+  .stop-visited-badge{
+    display:none;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    position:absolute;top:10px;right:10px;background:var(--verde-claro);color:#fff;
+    font-size:11px;font-weight:700;padding:4px 10px;border-radius:99px;
+    box-shadow:0 1px 4px rgba(0,0,0,0.25);
+  }
+  .stop.is-visited .stop-visited-badge{display:inline-block;}
+  .stop{position:relative;}
+  .stop h3{margin:0 0 6px;font-size:1.15rem;color:var(--verde);}
+  .stop .desc{font-size:14px;line-height:1.55;color:var(--texto);margin:0 0 10px;}
+
+  .badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px;}
+  .badge{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10.5px;font-weight:600;color:var(--verde-claro);
+    background:var(--crema);border:1px solid var(--crema-osc);
+    padding:3px 8px;border-radius:6px;
+  }
+
+  .pill-toggle{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:12px;font-weight:600;color:var(--terracota);
+    background:none;border:none;padding:0;cursor:pointer;
+    display:flex;align-items:center;gap:5px;margin-top:6px;
+  }
+  .pill-toggle .arrow{transition:transform .2s;}
+  .pill-toggle.open .arrow{transform:rotate(90deg);}
+
+  .extra{
+    display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--crema-osc);
+  }
+  .extra.open{display:block;}
+  .extra .block{margin-bottom:10px;}
+  .extra .block:last-child{margin-bottom:0;}
+  .extra .label{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;font-weight:700;
+    color:var(--terracota);margin-bottom:3px;display:flex;align-items:center;gap:5px;
+  }
+  .extra .label.tip{color:var(--verde-claro);}
+  .extra .label.hist{color:var(--indigo);}
+  .extra .label.acc{color:#1F6B8C;}
+  .extra .label.check{color:var(--terracota);}
+  .extra .label.winter{color:#1F6B8C;}
+  .winter-block{
+    background:#EEF5F8;border-radius:8px;padding:8px 10px;
+    border:1px solid #D5E6EC;margin-bottom:10px !important;
+  }
+  .extra .label.schedule{color:var(--verde-claro);}
+  .schedule-block{
+    background:#F0F6EF;border-radius:8px;padding:8px 10px;
+    border:1px solid #DCE9D9;margin-bottom:10px !important;
+  }
+  .schedule-block .schedule-row{font-size:12px;color:var(--texto);line-height:1.6;}
+  .schedule-block .schedule-note{font-size:10.5px;color:var(--gris);font-style:italic;margin-top:6px;}
+  .extra .label.road{color:var(--terracota);}
+  .road-status-block{
+    background:#FBF1E8;border-radius:8px;padding:8px 10px;
+    border:1px solid #F0DCC4;margin-bottom:10px !important;
+  }
+  .road-status-block p{font-size:12px;color:var(--texto);line-height:1.5;margin:0 0 6px;}
+  .road-status-block .road-contacts{font-size:11px;color:var(--gris);line-height:1.6;}
+
+  .stop-checklist{display:flex;flex-direction:column;gap:6px;}
+  .check-item-mini{
+    display:flex;align-items:flex-start;gap:8px;cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .check-item-mini input{width:16px;height:16px;margin-top:1px;accent-color:var(--terracota);flex:0 0 auto;}
+  .check-item-mini span{font-size:12.5px;color:var(--gris);line-height:1.4;}
+  .check-item-mini input:checked + span{color:var(--verde);text-decoration:line-through;}
+
+  .stop-progress{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10.5px;font-weight:700;color:var(--terracota);
+    background:var(--crema);border:1px solid var(--crema-osc);border-radius:6px;
+    padding:3px 8px;display:inline-block;margin-bottom:4px;
+  }
+  .extra p{font-size:13px;line-height:1.5;color:var(--gris);margin:0;}
+
+  /* ---------- TIPS PAGE ---------- */
+  .tip-card{
+    background:#fff;border-radius:12px;padding:14px 16px;margin-bottom:12px;
+    border-left:4px solid var(--ocre);box-shadow:0 1px 3px rgba(0,0,0,0.05);
+  }
+  .tip-card h4{margin:0 0 4px;color:var(--verde);font-size:1rem;}
+  .tip-card p{margin:0;font-size:13.5px;color:var(--gris);line-height:1.5;}
+
+  /* ---------- SUB-TABS (Tips / Historia) ---------- */
+  .subtab-bar{display:flex;gap:8px;margin:4px 0 18px;}
+  .subtab{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    flex:1;padding:9px 0;border-radius:10px;border:1.5px solid var(--crema-osc);
+    background:#fff;color:var(--gris);font-size:13px;font-weight:700;cursor:pointer;
+  }
+  .subtab.active{background:var(--verde);border-color:var(--verde);color:#fff;}
+
+  /* ---------- HISTORIA ---------- */
+  .era-block{
+    background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:14px;
+    border:1px solid var(--crema-osc);box-shadow:0 1px 3px rgba(0,0,0,0.05);
+  }
+  .era-header{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;}
+  .era-icon{font-size:22px;flex:0 0 auto;line-height:1.3;}
+  .era-period{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10.5px;text-transform:uppercase;letter-spacing:0.08em;font-weight:800;
+    color:var(--terracota);margin-bottom:2px;
+  }
+  .era-title{margin:0;font-size:1.08rem;color:var(--verde);line-height:1.3;}
+  .era-text p{font-size:14px;line-height:1.62;color:var(--texto);margin:0 0 12px;}
+  .era-text p:last-child{margin-bottom:0;}
+
+  /* ---------- CHECKLIST ---------- */
+  .check-item{
+    display:flex;align-items:center;gap:12px;background:#fff;border-radius:10px;
+    padding:12px 14px;margin-bottom:8px;border:1px solid var(--crema-osc);cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .check-item input{width:19px;height:19px;accent-color:var(--terracota);}
+  .check-item span{font-size:14px;}
+  .check-item.done span{color:var(--gris);text-decoration:line-through;}
+
+  /* ---------- CURIOSITY BANNER ---------- */
+  .curio-banner{
+    background:linear-gradient(135deg, var(--indigo), #3a3868);
+    color:#fff;border-radius:14px;padding:16px 18px;margin:16px 0;
+    font-size:13.5px;line-height:1.55;
+  }
+  .curio-banner .label{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10.5px;text-transform:uppercase;letter-spacing:0.1em;color:var(--ocre);
+    font-weight:700;margin-bottom:6px;
+  }
+
+  /* ---------- FOOTER NAV ---------- */
+  .bottomnav{
+    position:fixed;bottom:0;left:0;right:0;z-index:5000;
+    background:#fff;border-top:1px solid var(--crema-osc);
+    display:flex;justify-content:space-around;
+    padding:8px 4px calc(8px + env(safe-area-inset-bottom));
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    transform:translateZ(0);
+    -webkit-transform:translateZ(0);
+  }
+  .nav-btn{
+    background:none;border:none;display:flex;flex-direction:column;align-items:center;
+    gap:3px;color:var(--gris);font-size:10.5px;font-weight:600;cursor:pointer;flex:1;
+  }
+  .nav-btn .ic{font-size:19px;}
+  .nav-btn.active{color:var(--terracota);}
+
+  .install-banner{
+    display:none;
+    background:var(--ocre);color:var(--verde);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:12.5px;font-weight:600;text-align:center;padding:9px 14px;
+  }
+  .install-banner.show{display:block;}
+  .install-banner button{
+    margin-left:10px;background:var(--verde);color:#fff;border:none;border-radius:6px;
+    padding:4px 10px;font-size:11.5px;font-weight:700;cursor:pointer;
+  }
+
+  .section-title{
+    font-size:1.4rem;color:var(--verde);margin:6px 0 4px;
+  }
+  .section-sub{font-size:13px;color:var(--gris);margin:0 0 16px;font-style:italic;}
+
+  /* ---------- AJUSTES ---------- */
+  .ajustes-group{margin-bottom:20px;}
+  .ajustes-group-title{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;
+    color:var(--gris);margin:0 0 10px;
+  }
+  .ajustes-row{
+    display:flex;align-items:center;justify-content:space-between;
+    background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;
+    border:1px solid var(--crema-osc);
+  }
+  .ajustes-row-label{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:14px;color:var(--texto);
+  }
+  .ajustes-stepper{display:flex;align-items:center;gap:10px;}
+  .ajustes-step-btn{
+    width:34px;height:34px;border-radius:8px;border:none;
+    background:var(--verde);color:#fff;font-size:18px;font-weight:700;
+    cursor:pointer;display:flex;align-items:center;justify-content:center;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .ajustes-step-val{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-weight:700;font-size:14px;color:var(--verde);min-width:48px;text-align:center;
+  }
+  .ajustes-toggle-row{
+    display:flex;align-items:center;justify-content:space-between;
+    background:#fff;border-radius:12px;padding:12px 14px;margin-bottom:8px;
+    border:1px solid var(--crema-osc);cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:14px;color:var(--texto);
+  }
+  .ajustes-toggle-row input[type=checkbox]{
+    width:20px;height:20px;accent-color:var(--terracota);cursor:pointer;
+  }
+  .ajustes-reset-btn{
+    width:100%;padding:13px;border-radius:12px;border:1.5px solid var(--crema-osc);
+    background:#fff;color:var(--gris);font-size:14px;font-weight:700;cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    margin-top:4px;
+  }
+  .ajustes-reset-desc{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:12.5px;color:var(--gris);line-height:1.5;margin:0 0 10px;
+  }
+  .ajustes-reset-all-btn{
+    width:100%;padding:13px;border-radius:12px;border:1.5px solid #C0392B;
+    background:#fff;color:#C0392B;font-size:14px;font-weight:700;cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .ajustes-confirm{
+    background:#FEF0EE;border-radius:12px;padding:14px;margin-top:10px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:13px;color:var(--texto);border:1px solid #F5C6C0;
+  }
+  .ajustes-confirm-cancel{
+    flex:1;padding:10px;border-radius:10px;border:1.5px solid var(--crema-osc);
+    background:#fff;color:var(--gris);font-size:13px;font-weight:700;cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .ajustes-confirm-ok{
+    flex:1;padding:10px;border-radius:10px;border:none;
+    background:#C0392B;color:#fff;font-size:13px;font-weight:700;cursor:pointer;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+
+  /* ---------- CLIMA ---------- */
+  .clima-loading{text-align:center;color:var(--gris);padding:30px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px;}
+  .clima-city-title{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.1em;
+    color:var(--gris);margin:18px 0 10px;border-left:3px solid var(--ocre);padding-left:10px;
+  }
+  .clima-cards{display:flex;flex-direction:column;gap:10px;margin-bottom:6px;}
+  .clima-card{
+    background:#fff;border-radius:12px;border:1px solid var(--crema-osc);
+    overflow:hidden;cursor:pointer;
+  }
+  .clima-card-header{
+    display:flex;align-items:center;gap:10px;padding:12px 14px;
+  }
+  .clima-date{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:13px;font-weight:700;color:var(--verde);flex:1;
+  }
+  .clima-date-sub{font-size:11px;font-weight:400;color:var(--gris);}
+  .clima-icon{font-size:28px;flex:0 0 auto;}
+  .clima-temps{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    text-align:right;flex:0 0 auto;
+  }
+  .clima-max{font-size:16px;font-weight:800;color:var(--terracota);}
+  .clima-min{font-size:13px;color:var(--gris);}
+  .clima-detail{
+    display:none;padding:0 14px 12px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:12.5px;color:var(--gris);
+    border-top:1px solid var(--crema-osc);
+  }
+  .clima-card.open .clima-detail{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-top:10px;}
+  .clima-detail-item{display:flex;flex-direction:column;gap:2px;}
+  .clima-detail-label{font-size:10.5px;text-transform:uppercase;letter-spacing:0.06em;color:var(--gris);}
+  .clima-detail-val{font-size:13px;font-weight:700;color:var(--texto);}
+  .clima-desc{font-size:12px;color:var(--gris);font-style:italic;padding:6px 14px 10px;border-top:1px dashed var(--crema-osc);}
+  .clima-disclaimer{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:11px;color:var(--gris);font-style:italic;
+    background:var(--crema);border-radius:8px;padding:8px 10px;margin-top:12px;line-height:1.5;
+  }
+  .clima-error{
+    background:#FBF1E8;border-radius:10px;padding:14px;text-align:center;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:13px;color:var(--terracota);
+  }
+
+  /* ---------- EXTRAS ---------- */
+  .extras-zone-title{
+    font-size:1rem;color:var(--verde);margin:18px 0 10px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-weight:800;border-left:3px solid var(--ocre);padding-left:10px;
+  }
+  .extras-card{
+    background:#fff;border-radius:14px;overflow:hidden;margin-bottom:14px;
+    border:1px solid var(--crema-osc);box-shadow:0 1px 3px rgba(0,0,0,0.06);
+  }
+  .extras-card img{width:100%;height:140px;object-fit:cover;display:block;background:var(--crema-osc);}
+  .extras-body{padding:12px 14px 14px;}
+  .extras-header{display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;flex-wrap:wrap;}
+  .extras-icon{font-size:20px;flex:0 0 auto;margin-top:1px;}
+  .extras-name{margin:0;flex:1;font-size:1rem;color:var(--verde);}
+  .extras-desc{font-size:13.5px;line-height:1.5;color:var(--texto);margin:0 0 8px;}
+  .extras-tip{
+    font-size:12.5px;color:var(--verde-claro);line-height:1.4;
+    background:var(--crema);border-radius:8px;padding:8px 10px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+
+  /* ---------- ACCESSIBILITY MODES ---------- */
+  body.a11y-high-contrast{
+    --verde:#00293A;--verde-claro:#004A63;--terracota:#8B1A00;
+    --ocre:#805000;--crema:#FFFFFF;--crema-osc:#CCCCCC;
+    --texto:#000000;--gris:#222222;
+  }
+  body.a11y-dark{
+    --crema:#1C1C1C;--crema-osc:#2A2A2A;--texto:#EDEAE4;--gris:#A0A0A0;
+    background:#1C1C1C !important;
+  }
+  body.a11y-dark .stop, body.a11y-dark .tip-card, body.a11y-dark .check-item,
+  body.a11y-dark .ajustes-row, body.a11y-dark .ajustes-toggle-row,
+  body.a11y-dark .bottomnav, body.a11y-dark .tabbar{
+    background:#242424 !important; border-color:#383838 !important;
+  }
+  body.a11y-dark .day-banner{background:#0B2F40;}
+  body.a11y-reduce-motion *{
+    animation-duration:0.001ms !important;
+    transition-duration:0.001ms !important;
+  }
+
+  /* ---------- MAPA ---------- */
+  #sec-mapa{padding:0;max-width:none;display:none;flex-direction:column;}
+  #sec-mapa.active{
+    display:flex;
+    position:fixed;
+    top:0;left:0;right:0;bottom:0;
+    height:100vh;height:100dvh;
+    z-index:2000;
+    background:var(--crema);
+    padding-bottom:calc(64px + env(safe-area-inset-bottom));
+  }
+  .map-day-filter{
+    flex:0 0 auto;
+    display:flex;gap:6px;overflow-x:auto;padding:10px 14px;background:var(--crema);
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+  }
+  .map-day-filter::-webkit-scrollbar{display:none;}
+  .map-chip{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    flex:0 0 auto;padding:6px 13px;border-radius:99px;font-size:12.5px;font-weight:600;
+    border:1px solid var(--crema-osc);background:#fff;color:var(--gris);cursor:pointer;
+  }
+  .map-chip.active{background:var(--terracota);color:#fff;border-color:var(--terracota);}
+  #leafletMap{
+    width:100%;
+    flex:1 1 auto;
+    min-height:300px;background:var(--crema-osc);
+    touch-action:pan-x pan-y;
+    overscroll-behavior:contain;
+  }
+  .leaflet-popup-content{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+  .popup-time{color:var(--terracota);font-weight:700;font-size:11px;}
+  .popup-name{color:var(--verde);font-weight:700;font-size:13.5px;margin:2px 0 3px;}
+  .popup-desc{font-size:12px;color:var(--gris);line-height:1.4;margin:0;}
+  .day-marker-icon{
+    background:var(--verde);color:#fff;border-radius:50%;width:28px;height:28px;
+    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;
+    border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,0.35);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+
+  /* ================= ESTILOS DE LA GUÍA ================= */
+
+  /* ---------- FOTOS (Wikimedia Commons, con respaldo de ícono) ---------- */
+  .photo{
+    position:relative;height:170px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg, var(--verde), var(--verde-claro));
+    background-size:cover;background-position:center;overflow:hidden;
+  }
+  .photo-ico{font-size:52px;opacity:0.9;}
+  .photo.has-img{background-color:var(--crema-osc);}
+  .photo-credit{
+    position:absolute;right:6px;bottom:6px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10px;line-height:1;color:#fff;background:rgba(0,0,0,0.5);
+    padding:4px 7px;border-radius:6px;text-decoration:none;
+  }
+  .extras-photo{height:140px;}
+  .hero .photo.hero-photo{
+    position:absolute;inset:0;height:100%;opacity:0.55;background-color:var(--verde);
+  }
+  .hero .photo.hero-photo .photo-ico{font-size:72px;opacity:0.35;}
+  .stop.is-visited .photo{filter:saturate(0.55) brightness(0.92);}
+
+  /* ---------- BLOQUE "CÓMO LLEGAR" ---------- */
+  .extra .label.how{color:#1F6B8C;}
+  .how-block{
+    background:#EEF5F8;border-radius:8px;padding:8px 10px;
+    border:1px solid #D5E6EC;margin-bottom:10px !important;
+  }
+
+  /* ---------- FAUNA: ESTADOS ---------- */
+  .fauna-chip, .fauna-badge{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10.5px;font-weight:700;padding:3px 8px;border-radius:99px;display:inline-block;
+  }
+  .st-yes{background:#DDEFE3;color:#1F5A3A;border-color:#BFDDC8;}
+  .st-maybe{background:#FBEFD0;color:#7A5A12;border-color:#EBD79F;}
+  .st-no{background:#ECE8E1;color:#6B6660;border-color:#DAD4C8;}
+  .badge.fauna-badge{border:1px solid transparent;border-radius:6px;}
+
+  .fauna-summary{
+    background:#fff;border:1px solid var(--crema-osc);border-radius:14px;
+    padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,0.05);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .fauna-sum-title{font-size:13px;font-weight:800;color:var(--verde);}
+  .fauna-sum-sub{font-size:11.5px;color:var(--gris);margin:2px 0 8px;}
+  .fauna-sum-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px dashed var(--crema-osc);}
+  .fauna-sum-row:first-of-type{border-top:none;}
+  .fauna-sum-name{font-size:13px;color:var(--texto);}
+  .fauna-sum-note{font-size:10.5px;color:var(--gris);font-style:italic;margin-top:8px;line-height:1.45;}
+
+  /* ---------- FAUNA: TABLA POR MES ---------- */
+  .fauna-table{
+    background:#fff;border:1px solid var(--crema-osc);border-radius:12px;padding:10px;margin-bottom:10px;
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  }
+  .fauna-row{display:grid;grid-template-columns:minmax(90px,1.6fr) repeat(12, 1fr);gap:3px;align-items:center;margin-bottom:4px;}
+  .fauna-row.head{margin-bottom:6px;}
+  .fauna-name{font-size:11px;font-weight:700;color:var(--verde);line-height:1.25;}
+  .fauna-cell{height:22px;border-radius:5px;}
+  .fauna-cell.hd{height:auto;text-align:center;font-size:10.5px;font-weight:800;color:var(--gris);background:none;}
+  .fauna-cell.hd.trip{color:var(--terracota);}
+  .fauna-cell.trip{outline:2px solid var(--terracota);outline-offset:0;}
+  .fauna-cell.hd.trip{outline:none;border-bottom:2px solid var(--terracota);}
+  .fauna-legend{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px;}
+  .fauna-legend-note{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:11px;color:var(--gris);margin:0 0 14px;font-style:italic;}
+
+  /* ---------- MAPA / CLIMA ---------- */
+  .map-note{
+    flex:0 0 auto;padding:0 14px 6px;background:var(--crema);
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:10.5px;color:var(--gris);font-style:italic;
+  }
+  .clima-wind{
+    font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    font-size:11.5px;color:#7A5A12;background:#FBEFD0;padding:6px 14px;
+  }
+
+  /* ---------- MODO OSCURO: TARJETAS NUEVAS ---------- */
+  body.a11y-dark .era-block, body.a11y-dark .extras-card, body.a11y-dark .clima-card,
+  body.a11y-dark .fauna-summary, body.a11y-dark .fauna-table, body.a11y-dark .subtab,
+  body.a11y-dark .modal-card{
+    background:#242424 !important;border-color:#383838 !important;
+  }
+  body.a11y-dark .how-block, body.a11y-dark .winter-block{background:#1F2A30 !important;border-color:#2C3A42 !important;}
+
+</style>
+</head>
+<body>
+
+<a href="#sections" class="skip-link">Saltar al contenido principal</a>
+
+<div class="install-banner" id="installBanner">
+  📲 Instalá esta guía en tu pantalla de inicio <button id="installBtn">Instalar</button>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="photo hero-photo" data-q="Villa de Merlo San Luis sierras" aria-hidden="true"><span class="photo-ico">⛰️</span></div>
+  <button id="settingsBtn" aria-label="Configurar viaje">⚙️ Configurar fechas</button>
+  <div class="hero-overlay">
+    <div class="eyebrow" id="heroEyebrow">Guía interactiva · 9 días</div>
+    <h1>Merlo y San Luis</h1>
+    <p>Sierras, arroyos, diques e historia puntana. 4 días en Villa de Merlo, 3 en San Luis capital y los viajes en micro desde Buenos Aires.</p>
+  </div>
+</div>
+
+<!-- SETTINGS MODAL -->
+<div class="modal-backdrop" id="settingsBackdrop">
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <h3 id="modalTitle">Configurar tu viaje</h3>
+    <p class="modal-sub">Elegí la fecha en que salís de Buenos Aires y los horarios de tus micros.</p>
+
+    <label class="modal-label" for="arrivalDateInput">Fecha de salida desde Buenos Aires</label>
+    <input type="date" id="arrivalDateInput" class="modal-input">
+
+    <label class="modal-label" for="arrivalTimeInput">Hora del micro de ida</label>
+    <input type="time" id="arrivalTimeInput" class="modal-input">
+
+    <label class="modal-label" for="departureTimeInput">Hora del micro de vuelta</label>
+    <input type="time" id="departureTimeInput" class="modal-input">
+
+    <p class="modal-hint" id="departurePreview"></p>
+
+    <div class="modal-actions">
+      <button id="settingsCancel" class="modal-btn-secondary">Cancelar</button>
+      <button id="settingsApply" class="modal-btn-primary">Aplicar</button>
+    </div>
+  </div>
+</div>
+
+<div id="sections"></div>
+
+<nav class="bottomnav" aria-label="Secciones de la guía">
+  <button class="nav-btn active" data-target="itinerario" aria-current="page"><span class="ic" aria-hidden="true">🗺️</span>Itinerario</button>
+  <button class="nav-btn" data-target="mapa"><span class="ic" aria-hidden="true">📍</span>Mapa</button>
+  <button class="nav-btn" data-target="clima"><span class="ic" aria-hidden="true">🌤️</span>Clima</button>
+  <button class="nav-btn" data-target="extras"><span class="ic" aria-hidden="true">✨</span>Extras</button>
+  <button class="nav-btn" data-target="tips"><span class="ic" aria-hidden="true">🎒</span>Tips</button>
+  <button class="nav-btn" data-target="checklist"><span class="ic" aria-hidden="true">✅</span>Lista</button>
+  <button class="nav-btn" data-target="ajustes"><span class="ic" aria-hidden="true">⚙️</span>Ajustes</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+<script>
+/* ===================== DATA: DÍAS ===================== */
+/* Campos de cada parada:
+   time, name, lat, lng, q (búsqueda de foto en Wikimedia Commons), ico (emoji de respaldo),
+   desc, history, curiosity, tip, seasonTip, how, duration, price, access, wildlife[], checklist[] */
+
+const BLOCKS = [
+ {
+  "id": "d1",
+  "title": "Viaje en micro: Buenos Aires → Villa de Merlo",
+  "base": "En viaje (noche a bordo)",
+  "narrative": "",
+  "stops": [
+   {
+    "time": "21:20",
+    "name": "Salida desde la Terminal de Retiro",
+    "lat": -34.5912,
+    "lng": -58.3747,
+    "ico": "🚌",
+    "q": "Terminal de Ómnibus de Retiro Buenos Aires",
+    "desc": "Salida hacia Villa de Merlo. El viaje dura entre 10 y 16 horas según el servicio. Como referencia, en 2026 figuraba Chevallier a las 21:20, con llegada a las 07:30.",
+    "tip": "Confirmá empresa y horario antes de comprar. Elegí coche cama si hay.",
+    "duration": "10-16 h",
+    "price": "Referencia 2026: promedio $51.000 por persona",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Pasaje en el celular",
+     "DNI",
+     "Llegar 45 min antes",
+     "Abrigo liviano para el aire acondicionado"
+    ]
+   },
+   {
+    "time": "22:00",
+    "name": "Cena y noche a bordo",
+    "lat": -33.9,
+    "lng": -61.9,
+    "ico": "🌙",
+    "q": "ruta nacional Argentina noche",
+    "desc": "Noche en el micro. Puede haber paradas y el servicio de comida depende de la empresa.",
+    "tip": "Llevá vianda, agua y algo para dormir (antifaz, almohada de cuello).",
+    "duration": "Toda la noche",
+    "price": "Según lo que lleves",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Vianda y agua",
+     "Cargador o power bank",
+     "Medicación a mano"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "d2",
+  "title": "Llegada a Merlo y primer paseo por el centro",
+  "base": "Villa de Merlo",
+  "narrative": "Llegada por la mañana, dejar el equipaje y empezar sin apuro por el centro.",
+  "stops": [
+   {
+    "time": "07:30",
+    "name": "Llegada a la terminal y check-in",
+    "lat": -32.3429,
+    "lng": -65.0139,
+    "ico": "🏨",
+    "q": "Villa de Merlo San Luis",
+    "desc": "Llegada a Villa de Merlo y traslado al alojamiento.",
+    "tip": "Preguntá si podés dejar las valijas antes del check-in. Taxi de la Terminal Nueva: 02656-478-200.",
+    "duration": "1 h",
+    "price": "Taxi: consultar",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Dirección del alojamiento",
+     "Confirmar horario de check-in"
+    ],
+    "history": "La villa se formalizó en 1796, en tiempos del virrey Sobremonte, como Villa de Melo."
+   },
+   {
+    "time": "12:30",
+    "name": "Almuerzo en el centro",
+    "lat": -32.3435,
+    "lng": -65.0125,
+    "ico": "🍴",
+    "q": "Plaza Sobremonte Merlo",
+    "desc": "Primer almuerzo serrano: el chivito es el plato típico de la zona.",
+    "tip": "Preguntá precio antes: el chivito suele pedirse para compartir.",
+    "duration": "1h30",
+    "price": "$$ - $$$",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Probar chivito"
+    ]
+   },
+   {
+    "time": "17:00",
+    "name": "Casa Museo del poeta Agüero",
+    "lat": -32.3441,
+    "lng": -65.0093,
+    "ico": "📚",
+    "q": "Antonio Esteban Agüero Merlo",
+    "desc": "Vida y obra de Antonio Esteban Agüero, con actividades culturales. Lunes a viernes 8 a 20; fines de semana y feriados 8 a 13 y 16 a 21.",
+    "tip": "Las visitas guiadas figuraban como gratuitas. Ideal para pedir material escrito.",
+    "duration": "1 h",
+    "price": "Gratis",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Confirmar horario"
+    ]
+   },
+   {
+    "time": "19:30",
+    "name": "Plaza Sobremonte y feria de artesanos",
+    "lat": -32.343,
+    "lng": -65.013,
+    "ico": "🛍️",
+    "q": "Merlo San Luis plaza",
+    "desc": "Paseo por la plaza y la feria de artesanos, que funciona desde las 19.",
+    "tip": "La Feria Franca es los sábados de 9 a 14 en la misma plaza.",
+    "duration": "1-2 h",
+    "price": "Gratis",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Efectivo para compras"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "d3",
+  "title": "Algarrobo Abuelo, Reserva Florofaunística y Pasos Malos",
+  "base": "Villa de Merlo",
+  "narrative": "Día de naturaleza cerca del centro.",
+  "stops": [
+   {
+    "time": "10:00",
+    "name": "Algarrobo Abuelo",
+    "lat": -32.365,
+    "lng": -65.025,
+    "ico": "🌳",
+    "q": "Algarrobo Abuelo Merlo",
+    "desc": "Algarrobo blanco de entre 800 y 1200 años, con feria de artesanos. Todos los días de 10 a 18.",
+    "tip": "Cuidá las raíces: respetá el recorrido marcado.",
+    "duration": "1 h",
+    "price": "$2.000 por persona (guía 2025)",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Efectivo"
+    ],
+    "how": "Remís, taxi o auto."
+   },
+   {
+    "time": "11:00",
+    "name": "Reserva Florofaunística y Salto del Tabaquillo",
+    "lat": -32.356,
+    "lng": -64.974,
+    "ico": "🦅",
+    "q": "Merlo San Luis arroyo sierras",
+    "desc": "Arroyo con pozas, avistaje de águilas y zorros, tirolesa y rappel. De acá parte el trekking al Salto del Tabaquillo (unas 4 h ida y vuelta).",
+    "tip": "Para el salto salí temprano y avisá a qué hora pensás volver.",
+    "duration": "1-4 h",
+    "price": "Gratis (ingreso vehicular voluntario)",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Calzado de trekking",
+     "Agua",
+     "Gorro"
+    ],
+    "wildlife": [
+     "aves",
+     "arroyos"
+    ]
+   },
+   {
+    "time": "15:30",
+    "name": "Pasos Malos",
+    "lat": -32.36,
+    "lng": -64.98,
+    "ico": "💧",
+    "q": "Pasos Malos Merlo",
+    "desc": "Arroyo, pequeño salto y paradores.",
+    "tip": "Se paga estacionamiento.",
+    "duration": "2 h",
+    "price": "Estacionamiento",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Toalla",
+     "Ojotas"
+    ],
+    "wildlife": [
+     "arroyos"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "d4",
+  "title": "Filo Serrano, Mogote Bayo y museos",
+  "base": "Villa de Merlo",
+  "narrative": "Las mejores vistas del valle del Conlara desde la sierra.",
+  "stops": [
+   {
+    "time": "09:30",
+    "name": "Mirador del Sol y Filo Serrano",
+    "lat": -32.346,
+    "lng": -64.95,
+    "ico": "⛰️",
+    "q": "Filo Serrano Merlo San Luis",
+    "desc": "Subida por camino de montaña hasta los miradores de las Sierras de los Comechingones.",
+    "tip": "Hacé la excursión con agencia si no manejás en montaña. Con niebla no vale la pena.",
+    "duration": "Medio día",
+    "price": "Referencia: $25.000 a $35.000",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Abrigo (arriba refresca)",
+     "Cámara",
+     "Pastilla para el mareo"
+    ],
+    "seasonTip": "En verano suele haber tormentas por la tarde: conviene subir a la mañana.",
+    "wildlife": [
+     "aves"
+    ]
+   },
+   {
+    "time": "14:00",
+    "name": "Reserva Mogote Bayo",
+    "lat": -32.339,
+    "lng": -64.982,
+    "ico": "🥾",
+    "q": "Comechingones sierra San Luis",
+    "desc": "Senderos autoguiados de dificultad baja a media-alta. Jueves a domingo y feriados, ingreso de 9:30 a 15 (cierra 17).",
+    "tip": "Si el día cae de lunes a miércoles, cambialo por otro día.",
+    "duration": "2 h",
+    "price": "Gratis",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Verificar que sea jueves a domingo",
+     "Agua"
+    ]
+   },
+   {
+    "time": "17:30",
+    "name": "Museo Lolma",
+    "lat": -32.345,
+    "lng": -65.011,
+    "ico": "🏛️",
+    "q": "gliptodonte museo",
+    "desc": "Objetos antiguos de Merlo y un caparazón de gliptodonte. Lunes a viernes 8 a 19; fines de semana y feriados 10 a 13 y 15 a 19.",
+    "tip": "Confirmá si cobran entrada.",
+    "duration": "45 min",
+    "price": "Consultar",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Confirmar horario"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "d5",
+  "title": "Dique Piscu Yaco y cascadas",
+  "base": "Villa de Merlo",
+  "narrative": "Último día en Merlo, con agua y paisaje.",
+  "stops": [
+   {
+    "time": "10:00",
+    "name": "Dique Piscu Yaco",
+    "lat": -32.39,
+    "lng": -65.05,
+    "ico": "🛶",
+    "q": "Dique Piscu Yaco",
+    "desc": "Dos playas, actividades náuticas, cabalgatas y feria.",
+    "tip": "En temporada alta de verano salen colectivos Panaholma desde la Terminal Nueva.",
+    "duration": "3 h",
+    "price": "Arancelado (consultar)",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Protector solar",
+     "Toalla"
+    ],
+    "wildlife": [
+     "arroyos"
+    ]
+   },
+   {
+    "time": "15:00",
+    "name": "Chorro San Ignacio",
+    "lat": -32.43,
+    "lng": -65.03,
+    "ico": "🌊",
+    "q": "Chorro de San Ignacio cascada",
+    "desc": "Salto de unos 8 m en Villa Larca, con una caminata de unos 20 minutos.",
+    "tip": "Llevá calzado que agarre en piedra mojada.",
+    "duration": "2 h",
+    "price": "Arancelado (consultar)",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Calzado con agarre",
+     "Agua"
+    ],
+    "wildlife": [
+     "arroyos",
+     "aves"
+    ]
+   },
+   {
+    "time": "20:30",
+    "name": "Cena de despedida de Merlo",
+    "lat": -32.3435,
+    "lng": -65.013,
+    "ico": "🍽️",
+    "q": "chivito asado Argentina",
+    "desc": "Cena en el centro. Dejá la valija armada: mañana se viaja a San Luis.",
+    "tip": "Comprá el pasaje a San Luis un día antes.",
+    "duration": "1h30",
+    "price": "$$",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Pasaje Merlo → San Luis",
+     "Armar valija"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "d6",
+  "title": "Traslado a San Luis y centro histórico",
+  "base": "San Luis capital",
+  "narrative": "Viaje corto a la capital por la mañana y tarde de recorrido por el centro.",
+  "stops": [
+   {
+    "time": "12:00",
+    "name": "Micro Merlo → San Luis",
+    "lat": -32.3429,
+    "lng": -65.0139,
+    "ico": "🚌",
+    "q": "Terminal de Ómnibus Merlo",
+    "desc": "Unas 3h30 de viaje. Figuraban salidas diarias de Travelsur desde Merlo a las 06:00, 12:00, 17:30 y 21:00.",
+    "tip": "Confirmá horario y desde qué terminal sale.",
+    "duration": "3h30-4h",
+    "price": "Consultar",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Pasaje",
+     "Agua"
+    ]
+   },
+   {
+    "time": "15:30",
+    "name": "Llegada y check-in",
+    "lat": -33.3017,
+    "lng": -66.3378,
+    "ico": "🏨",
+    "q": "San Luis ciudad Argentina",
+    "desc": "Llegada a la terminal de la capital y traslado al alojamiento.",
+    "tip": "Conviene alojarse cerca de Plaza Pringles.",
+    "duration": "2 h",
+    "price": "$$",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Confirmar check-in"
+    ]
+   },
+   {
+    "time": "17:00",
+    "name": "Plaza Pringles e Iglesia Catedral",
+    "lat": -33.3022,
+    "lng": -66.3367,
+    "ico": "⛪",
+    "q": "Catedral de San Luis Argentina",
+    "desc": "El corazón de la ciudad: la plaza y, enfrente, la Catedral.",
+    "tip": "En verano hacelo a última hora de la tarde.",
+    "duration": "1 h",
+    "price": "Gratis",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Cámara"
+    ],
+    "history": "La plaza recuerda al coronel Juan Pascual Pringles, puntano que peleó en las guerras de la Independencia."
+   },
+   {
+    "time": "18:30",
+    "name": "Plaza Independencia y entorno",
+    "lat": -33.3045,
+    "lng": -66.3383,
+    "ico": "🏛️",
+    "q": "San Luis Plaza Independencia",
+    "desc": "La plaza fundacional, con el convento de Santo Domingo y edificios históricos alrededor.",
+    "tip": "Preguntá qué museos están abiertos ese día.",
+    "duration": "1h30",
+    "price": "Gratis",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Calzado cómodo"
+    ],
+    "history": "La ciudad fue fundada en 1594 en la región de Cuyo."
+   }
+  ]
+ },
+ {
+  "id": "d7",
+  "title": "Potrero de los Funes y El Volcán",
+  "base": "San Luis capital",
+  "narrative": "Dique y río serrano a pocos kilómetros de la capital.",
+  "stops": [
+   {
+    "time": "10:00",
+    "name": "Lago de Potrero de los Funes",
+    "lat": -33.219,
+    "lng": -66.232,
+    "ico": "🚤",
+    "q": "Potrero de los Funes lago",
+    "desc": "A unos 20 km de San Luis: un lago rodeado de sierras, con deportes náuticos y paseos.",
+    "tip": "Se puede dar la vuelta al lago por el circuito.",
+    "duration": "3 h",
+    "price": "Gratis (actividades aparte)",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Protector solar",
+     "Gorro"
+    ],
+    "how": "Colectivo interurbano, remís o excursión. Confirmá horarios.",
+    "wildlife": [
+     "aves"
+    ]
+   },
+   {
+    "time": "13:30",
+    "name": "Almuerzo en la villa",
+    "lat": -33.218,
+    "lng": -66.23,
+    "ico": "🍴",
+    "q": "Potrero de los Funes villa",
+    "desc": "Almuerzo con vista al lago.",
+    "tip": "En temporada conviene reservar.",
+    "duration": "1h30",
+    "price": "$$",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Reservar mesa"
+    ]
+   },
+   {
+    "time": "16:00",
+    "name": "El Volcán: río y balnearios",
+    "lat": -33.25,
+    "lng": -66.19,
+    "ico": "🏞️",
+    "q": "El Volcán San Luis río",
+    "desc": "A unos 8 km de la villa: balnearios La Hoya y El Badén, caminatas y chapuzón.",
+    "tip": "Si llueve en la sierra, salí del río: puede crecer de golpe.",
+    "duration": "3 h",
+    "price": "Consultar",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Toalla",
+     "Ojotas",
+     "Mirar el pronóstico"
+    ],
+    "wildlife": [
+     "arroyos"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "d8",
+  "title": "La Carolina y Gruta de Inti Huasi",
+  "base": "San Luis capital",
+  "narrative": "Día de historia: pueblo minero de piedra y sitio arqueológico, a más de 80 km.",
+  "stops": [
+   {
+    "time": "09:30",
+    "name": "Pueblo de La Carolina",
+    "lat": -32.812,
+    "lng": -66.096,
+    "ico": "⛏️",
+    "q": "La Carolina San Luis pueblo",
+    "desc": "Pueblo serrano de casas y calles de piedra, ligado a la minería del oro.",
+    "tip": "La forma más simple es una excursión. Consultá la visita a la mina.",
+    "duration": "3 h",
+    "price": "Consultar",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Calzado cómodo",
+     "Abrigo liviano"
+    ],
+    "history": "Nació a fines del siglo XVIII por la explotación de oro.",
+    "how": "Excursión, remís o auto."
+   },
+   {
+    "time": "14:00",
+    "name": "Gruta de Inti Huasi",
+    "lat": -32.82,
+    "lng": -65.94,
+    "ico": "🪨",
+    "q": "Gruta de Inti Huasi",
+    "desc": "Gran cueva con ocupación humana de unos 8.000 años. A unos 20 km de La Carolina. En marzo de 2026 se informaba abierta todos los días de 10 a 19, con entrada gratuita y visitas guiadas.",
+    "tip": "No se puede ir con mascotas. Pedí el folleto de la visita.",
+    "duration": "1h30",
+    "price": "Gratis",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Confirmar horario",
+     "Agua",
+     "Gorro"
+    ],
+    "history": "Es uno de los sitios arqueológicos más conocidos del centro del país y Patrimonio Histórico Cultural de San Luis desde 2024."
+   },
+   {
+    "time": "21:00",
+    "name": "Cena de despedida",
+    "lat": -33.3017,
+    "lng": -66.3378,
+    "ico": "🍽️",
+    "q": "empanadas argentinas",
+    "desc": "Última cena en la capital.",
+    "tip": "Dejá la valija lista.",
+    "duration": "1h30",
+    "price": "$$",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Armar valija",
+     "Revisar pasaje"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "d9",
+  "title": "Viaje en micro: San Luis → Buenos Aires",
+  "base": "En viaje",
+  "narrative": "",
+  "stops": [
+   {
+    "time": "20:45",
+    "name": "Salida desde la terminal de San Luis",
+    "lat": -33.3017,
+    "lng": -66.3378,
+    "ico": "🚌",
+    "q": "Terminal de Ómnibus San Luis Argentina",
+    "desc": "Regreso a Retiro. El viaje dura entre 10h30 y 14 h según el servicio; hay varias salidas por día.",
+    "tip": "Los servicios nocturnos permiten aprovechar el último día.",
+    "duration": "10h30-14 h",
+    "price": "Referencia 2026: desde $50.000 por persona",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Pasaje",
+     "DNI",
+     "Vianda",
+     "Cargador"
+    ]
+   },
+   {
+    "time": "21:00",
+    "name": "Noche a bordo",
+    "lat": -34.1,
+    "lng": -63.4,
+    "ico": "🌙",
+    "q": "ruta nacional Argentina noche",
+    "desc": "Noche en viaje. Llegada a Retiro a la mañana siguiente.",
+    "tip": "Cuidá el equipaje de mano en las paradas.",
+    "duration": "Toda la noche",
+    "price": "—",
+    "access": "Pedí horarios, precios y recorrido por escrito o por WhatsApp.",
+    "checklist": [
+     "Guardar comprobantes de equipaje"
+    ]
+   }
+  ]
+ }
+];
+const FAUNA = {
+ "arroyos": {
+  "ico": "💧",
+  "label": "Arroyos para bañarse",
+  "m": {
+   "1": 2,
+   "2": 2,
+   "3": 2,
+   "4": 1,
+   "5": 0,
+   "6": 0,
+   "7": 0,
+   "8": 0,
+   "9": 1,
+   "10": 1,
+   "11": 2,
+   "12": 2
+  },
+  "note": "Lo mejor es de noviembre a marzo. Con tormentas en la sierra puede haber crecidas repentinas."
+ },
+ "cascadas": {
+  "ico": "🌊",
+  "label": "Saltos con caudal",
+  "m": {
+   "1": 2,
+   "2": 2,
+   "3": 2,
+   "4": 2,
+   "5": 1,
+   "6": 1,
+   "7": 0,
+   "8": 0,
+   "9": 0,
+   "10": 1,
+   "11": 2,
+   "12": 2
+  },
+  "note": "Los saltos suelen tener más agua al final del verano y menos a fines del invierno."
+ },
+ "trekking": {
+  "ico": "🥾",
+  "label": "Caminatas sin calor fuerte",
+  "m": {
+   "1": 1,
+   "2": 1,
+   "3": 2,
+   "4": 2,
+   "5": 2,
+   "6": 2,
+   "7": 2,
+   "8": 2,
+   "9": 2,
+   "10": 2,
+   "11": 1,
+   "12": 1
+  },
+  "note": "En verano caminá temprano y llevá agua."
+ },
+ "aves": {
+  "ico": "🦅",
+  "label": "Aves de la sierra",
+  "m": {
+   "1": 2,
+   "2": 2,
+   "3": 2,
+   "4": 2,
+   "5": 2,
+   "6": 2,
+   "7": 2,
+   "8": 2,
+   "9": 2,
+   "10": 2,
+   "11": 2,
+   "12": 2
+  },
+  "note": "Águilas y jotes se ven todo el año. Ver fauna silvestre nunca está garantizado."
+ }
+};
+const EXTRAS = [
+ {
+  "zone": "Villa de Merlo",
+  "places": [
+   {
+    "name": "Reserva El Viejo Molino",
+    "q": "bosque serrano arroyo",
+    "ico": "🌲",
+    "price": "Gratis",
+    "desc": "Arroyo chico y bosque con sombra.",
+    "tip": "Visitas guiadas los sábados a las 15."
+   },
+   {
+    "name": "Museo Kurteff",
+    "q": "metaloplástica museo",
+    "ico": "🖼️",
+    "price": "Consultar",
+    "desc": "Museo de metaloplástica, todos los días de 10 a 18.",
+    "tip": "Gratis los lunes."
+   },
+   {
+    "name": "Monasterio Belén",
+    "q": "monasterio Merlo San Luis",
+    "ico": "⛪",
+    "price": "Consultar",
+    "desc": "Todos los días de 9 a 17; misa los domingos a las 12.",
+    "tip": "Respetá el silencio."
+   },
+   {
+    "name": "Bajo de Véliz",
+    "q": "Bajo de Véliz",
+    "ico": "🦕",
+    "price": "Referencia: $27.000 a $40.000",
+    "desc": "Parque provincial de interés geológico y paleontológico.",
+    "tip": "Excursión de medio día."
+   }
+  ]
+ },
+ {
+  "zone": "San Luis y alrededores",
+  "places": [
+   {
+    "name": "Sierra de las Quijadas",
+    "q": "Parque Nacional Sierra de las Quijadas",
+    "ico": "🏜️",
+    "price": "Gratis",
+    "desc": "Cañones de piedra roja a unos 120 km. En 2026 se informaba abierto de 8 a 19, con ingreso hasta las 17.",
+    "tip": "Es un día completo. En verano hace mucho calor y los senderos tienen horarios: confirmá antes."
+   },
+   {
+    "name": "El Trapiche y La Florida",
+    "q": "El Trapiche San Luis",
+    "ico": "🏕️",
+    "price": "Consultar",
+    "desc": "Río y dique a unos 40 km.",
+    "tip": "Buena opción para pasar el día."
+   },
+   {
+    "name": "Villa de la Quebrada",
+    "q": "Cristo de la Quebrada San Luis",
+    "ico": "✝️",
+    "price": "Gratis",
+    "desc": "Pueblo conocido por el Santo Cristo de la Quebrada.",
+    "tip": "La fiesta es a comienzos de mayo y hay mucha gente."
+   }
+  ]
+ }
+];
+const TIPS = [
+ {
+  "icon": "🚌",
+  "title": "Pasajes",
+  "body": "Comprá los tres tramos con anticipación: Buenos Aires–Merlo, Merlo–San Luis y San Luis–Buenos Aires. Confirmá horarios, porque cambian según la temporada."
+ },
+ {
+  "icon": "☀️",
+  "title": "Sol y calor",
+  "body": "En verano el sol es fuerte: gorro, protector y agua, sobre todo en Quijadas e Inti Huasi."
+ },
+ {
+  "icon": "⛈️",
+  "title": "Tormentas y crecidas",
+  "body": "Si llueve en la sierra, alejate de arroyos y vados aunque donde estés no llueva."
+ },
+ {
+  "icon": "💳",
+  "title": "Efectivo",
+  "body": "En reservas, ferias y pueblos chicos puede no haber señal para cobrar con tarjeta."
+ },
+ {
+  "icon": "📶",
+  "title": "Señal",
+  "body": "En la sierra hay tramos sin cobertura: descargá el mapa antes."
+ },
+ {
+  "icon": "ℹ️",
+  "title": "Informes en Merlo",
+  "body": "La Oficina de Informes atiende por WhatsApp al +5492664840942, de 8 a 20."
+ },
+ {
+  "icon": "🕒",
+  "title": "Horarios partidos",
+  "body": "Muchos comercios y museos cortan a la siesta."
+ }
+];
+const CHECKLIST_ITEMS = [
+ "DNI",
+ "Pasaje Buenos Aires → Villa de Merlo",
+ "Pasaje Merlo → San Luis",
+ "Pasaje San Luis → Buenos Aires",
+ "Reserva de alojamiento en Merlo (4 noches)",
+ "Reserva de alojamiento en San Luis (3 noches)",
+ "Excursión al Filo Serrano",
+ "Excursión a La Carolina e Inti Huasi",
+ "Calzado de trekking",
+ "Malla y toalla",
+ "Protector solar y gorro",
+ "Abrigo liviano y campera de lluvia",
+ "Efectivo",
+ "Mapas offline",
+ "Power bank / cargador"
+];
+const HISTORIA = [
+ {
+  "icon": "🏹",
+  "period": "Antes del siglo XVI",
+  "title": "Los primeros habitantes",
+  "paragraphs": [
+   "Las sierras estuvieron habitadas desde hace miles de años. La Gruta de Inti Huasi conserva huellas de unos 8.000 años.",
+   "Más tarde, comechingones en la sierra del este y otros pueblos de Cuyo vivían en la región a la llegada de los españoles."
+  ]
+ },
+ {
+  "icon": "⛪",
+  "period": "1594 – 1796",
+  "title": "Las fundaciones",
+  "paragraphs": [
+   "La ciudad de San Luis se fundó en 1594, como parte de Cuyo.",
+   "En 1796 se formalizó la fundación de la villa que hoy es Merlo, bajo el gobierno de Sobremonte."
+  ]
+ },
+ {
+  "icon": "⚔️",
+  "period": "Siglo XIX",
+  "title": "La Independencia",
+  "paragraphs": [
+   "San Luis aportó hombres y recursos al Ejército de los Andes. Juan Pascual Pringles es su figura militar más recordada."
+  ]
+ },
+ {
+  "icon": "🏞️",
+  "period": "Siglos XX y XXI",
+  "title": "Turismo serrano",
+  "paragraphs": [
+   "Merlo creció como destino de descanso y se promociona por su microclima.",
+   "Diques como Potrero de los Funes y parques como Sierra de las Quijadas completan la oferta provincial."
+  ]
+ }
+];
+
+/* ===================== PERSISTENCIA ===================== */
+/* Prefijo propio para los datos guardados en el dispositivo. */
+const appStorage = {
+  async get(key){
+    try{
+      const raw = localStorage.getItem('sanluis-app:' + key);
+      return raw === null ? null : { key, value: raw };
+    }catch(e){ return null; }
+  },
+  async set(key, value){
+    try{
+      if(value === null){ localStorage.removeItem('sanluis-app:' + key); return { key, value }; }
+      localStorage.setItem('sanluis-app:' + key, value);
+      return { key, value };
+    }catch(e){ return null; }
+  }
+};
+
+function esc(s){
+  return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ===================== FOTOS (Wikimedia Commons, buscadas al abrir) ===================== */
+/* Cada lugar tiene una búsqueda (q). Se busca una foto horizontal en Wikimedia Commons, se guarda
+   el resultado en el dispositivo y, si no aparece nada, queda un fondo con ícono. */
+const IMG_BAD = /(\bmap\b|mapa|flag|bandera|escudo|logo|locator|coat[ _]of|diagram|chart|graph|icon|symbol|poster|banner|stamp|sello|plano)/i;
+
+async function commonsSearch(term, minW){
+  const url = 'https://commons.wikimedia.org/w/api.php?action=query&generator=search'
+    + '&gsrsearch=' + encodeURIComponent(term + ' filetype:bitmap')
+    + '&gsrnamespace=6&gsrlimit=20&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=900'
+    + '&format=json&formatversion=2&origin=*';
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('http');
+  const data = await res.json();
+  const pages = (data.query && data.query.pages) || [];
+  const ok = pages.filter(p=>{
+    const i = p.imageinfo && p.imageinfo[0];
+    return i && i.mime === 'image/jpeg' && i.width >= minW && !IMG_BAD.test(p.title || '');
+  }).sort((a,b)=>(a.index||0)-(b.index||0));
+  const landscape = ok.filter(p=>p.imageinfo[0].width >= p.imageinfo[0].height);
+  const pick = landscape[0] || ok[0];
+  return pick ? { src: pick.imageinfo[0].thumburl || pick.imageinfo[0].url, page: pick.imageinfo[0].descriptionurl } : null;
+}
+
+/* Respaldo: imagen principal del artículo de Wikipedia más parecido a la búsqueda */
+async function wikiSearch(lang, term){
+  const url = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&generator=search'
+    + '&gsrsearch=' + encodeURIComponent(term) + '&gsrlimit=5&prop=pageimages|info&inprop=url'
+    + '&piprop=thumbnail|name&pithumbsize=900&format=json&formatversion=2&origin=*';
+  const res = await fetch(url);
+  if(!res.ok) throw new Error('http');
+  const data = await res.json();
+  const pages = ((data.query && data.query.pages) || []).sort((a,b)=>(a.index||0)-(b.index||0));
+  const pick = pages.find(p=>p.thumbnail && p.thumbnail.source && /\.jpe?g/i.test(p.pageimage || p.thumbnail.source) && !IMG_BAD.test(p.pageimage || ''));
+  return pick ? { src: pick.thumbnail.source, page: pick.fullurl } : null;
+}
+
+/* Cadena de intentos: de lo más específico a lo más general */
+function imageAttempts(q){
+  const words = q.split(/\s+/).filter(Boolean);
+  const short = words.slice(0, 3).join(' ');
+  const list = [
+    ()=>commonsSearch(q, 900),
+    ()=>commonsSearch(q, 500),
+    ()=>wikiSearch('es', q),
+    ()=>wikiSearch('en', q)
+  ];
+  if(short && short !== q){
+    list.push(()=>commonsSearch(short, 600), ()=>wikiSearch('es', short));
+  }
+  if(!/san luis|merlo|buenos aires|retiro/i.test(q)) list.push(()=>commonsSearch(q + ' San Luis', 500));
+  return list;
+}
+
+const IMG_NEG_TTL = 3 * 24 * 3600 * 1000;   // si no se encontró nada, reintenta a los 3 días
+
+async function resolveImage(q){
+  const key = 'img2:' + q;
+  const cached = await appStorage.get(key);
+  if(cached){
+    try{
+      const c = JSON.parse(cached.value);
+      if(c && c.src) return c;
+      if(c && c.miss && Date.now() - c.miss < IMG_NEG_TTL) return null;
+    }catch(e){}
+  }
+  let failed = false;
+  for(const attempt of imageAttempts(q)){
+    try{
+      const out = await attempt();
+      if(out){ await appStorage.set(key, JSON.stringify(out)); return out; }
+    }catch(e){ failed = true; }
+  }
+  if(!failed) await appStorage.set(key, JSON.stringify({ miss: Date.now() }));
+  return null;   // sin conexión o sin resultado: queda el ícono
+}
+
+function photoHTML(q, ico, name, extraClass){
+  return `<div class="photo ${extraClass || ''}" data-q="${esc(q)}" role="img" aria-label="${esc(name)}"><span class="photo-ico" aria-hidden="true">${ico || '📍'}</span></div>`;
+}
+
+async function loadPhoto(el){
+  if(el.dataset.loaded) return;
+  el.dataset.loaded = '1';
+  const info = await resolveImage(el.dataset.q);
+  if(!info || !info.src) return;
+  const img = new Image();
+  img.onload = ()=>{
+    el.style.backgroundImage = `url("${info.src}")`;
+    el.classList.add('has-img');
+    const ico = el.querySelector('.photo-ico');
+    if(ico) ico.style.display = 'none';
+    if(info.page && !el.classList.contains('hero-photo')){
+      const a = document.createElement('a');
+      a.className = 'photo-credit'; a.href = info.page; a.target = '_blank'; a.rel = 'noopener';
+      a.textContent = /wikipedia\.org/.test(info.page || '') ? '📷 Wikipedia' : '📷 Wikimedia Commons';
+      el.appendChild(a);
+    }
+  };
+  img.src = info.src;
+}
+
+let photoObserver = null;
+function observePhotos(root){
+  const els = (root || document).querySelectorAll('.photo[data-q]:not([data-loaded])');
+  if(!('IntersectionObserver' in window)){ els.forEach(loadPhoto); return; }
+  if(!photoObserver){
+    photoObserver = new IntersectionObserver((entries)=>{
+      entries.forEach(e=>{
+        if(e.isIntersecting){ photoObserver.unobserve(e.target); loadPhoto(e.target); }
+      });
+    }, { rootMargin:'300px' });
+  }
+  els.forEach(el=>photoObserver.observe(el));
+}
+
+/* ===================== FECHAS Y HORAS ===================== */
+function parseDateInput(str){
+  const [y, m, d] = str.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+function addDays(date, n){
+  const d = new Date(date);
+  d.setDate(d.getDate() + n);
+  return d;
+}
+function isoDate(d){
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatWeekday(date){
+  const s = date.toLocaleDateString('es-AR', { weekday: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+function formatWeekdayShort(date){
+  const s = date.toLocaleDateString('es-AR', { weekday: 'short' });
+  return s.charAt(0).toUpperCase() + s.slice(1).replace('.', '');
+}
+function formatDateShort(date){
+  return date.toLocaleDateString('es-AR', { day: 'numeric', month: 'short' }).replace('.', '');
+}
+function todayISO(){ return isoDate(new Date()); }
+const toMin = (t)=>{ const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const fromMin = (n)=>{
+  n = Math.max(0, Math.min(23 * 60 + 59, Math.round(n)));
+  return String(Math.floor(n / 60)).padStart(2,'0') + ':' + String(n % 60).padStart(2,'0');
+};
+
+/* ===================== ARMADO DEL ITINERARIO (días dinámicos, fechas reales) ===================== */
+const ORDER = ["d1","d2","d3","d4","d5","d6","d7","d8","d9"];
+
+function buildScheduleDays(totalDays, startDateStr, outTime, backTime){
+  const start = parseDateInput(startDateStr);
+  return ORDER.map((id, i)=>{
+    const block = BLOCKS.find(b=>b.id === id);
+    const date = addDays(start, i);
+    const day = { ...block, stops: block.stops.map(s=>({ ...s })), num: i + 1, date,
+      weekday: formatWeekday(date), weekdayShort: formatWeekdayShort(date), dateLabel: formatDateShort(date) };
+    if(id === 'd1'){
+      day.stops[0].time = outTime;
+      day.stops[1].time = fromMin(Math.max(toMin('22:00'), toMin(outTime) + 120));
+      day.narrative = `Salida desde Retiro a las ${outTime} hs y noche a bordo. Se llega a Villa de Merlo al día siguiente.`;
+    }
+    if(id === 'd2') day.stops[0].time = fromMin((toMin(outTime) + 10 * 60 + 10) % (24 * 60));
+    if(id === 'd9'){
+      day.stops[0].time = backTime;
+      day.stops[1].time = fromMin(Math.max(toMin('21:00'), toMin(backTime) + 120));
+      day.narrative = `Regreso: salida de San Luis a las ${backTime} hs. Si es por la tarde o la noche, queda la mañana libre.`;
+    }
+    return day;
+  });
+}
+
+let tripConfig = { totalDays: 9, arrivalDate: todayISO(), arrivalTime: "21:20", departureTime: "20:45" };
+let DAYS = buildScheduleDays(tripConfig.totalDays, tripConfig.arrivalDate, tripConfig.arrivalTime, tripConfig.departureTime);
+
+function rebuildDays(){
+  DAYS = buildScheduleDays(tripConfig.totalDays, tripConfig.arrivalDate, tripConfig.arrivalTime, tripConfig.departureTime);
+}
+
+/* ===================== FAUNA SEGÚN LAS FECHAS DEL VIAJE ===================== */
+const FAUNA_ORDER = ["arroyos","cascadas","trekking","aves"];
+const STATUS_LABEL = { 2:"en temporada", 1:"posible", 0:"fuera de temporada" };
+const STATUS_CLASS = { 2:"st-yes", 1:"st-maybe", 0:"st-no" };
+
+function dayMonth(i){ return addDays(parseDateInput(tripConfig.arrivalDate), i).getMonth() + 1; }
+function faunaStatusDay(key, i){ return FAUNA[key].m[dayMonth(i)]; }
+function faunaStatusTrip(key){
+  let best = 0;
+  for(let i = 0; i < DAYS.length; i++) best = Math.max(best, faunaStatusDay(key, i));
+  return best;
+}
+
+/* ===================== ACCESIBILIDAD ===================== */
+const LINE_VALUES = [1.35, 1.55, 1.8, 2.1];
+const LINE_LABELS = ['Compacto','Normal','Amplio','Muy amplio'];
+const A11Y_DEFAULTS = { fontSize:100, lineIdx:1, highContrast:false, darkMode:false, reduceMotion:false };
+let a11yState = { ...A11Y_DEFAULTS };
+
+function applyA11y(){
+  const scale = a11yState.fontSize / 100;
+  const s = document.getElementById('sections');
+  if(s) s.style.zoom = scale;
+  document.body.style.lineHeight = LINE_VALUES[a11yState.lineIdx];
+  document.body.classList.toggle('a11y-high-contrast', a11yState.highContrast);
+  document.body.classList.toggle('a11y-dark', a11yState.darkMode);
+  document.body.classList.toggle('a11y-reduce-motion', a11yState.reduceMotion);
+  syncA11yControls();
+}
+function syncA11yControls(){
+  const fv = document.getElementById('fontValue');
+  const lv = document.getElementById('lineValue');
+  const hc = document.getElementById('a11yHighContrast');
+  const dm = document.getElementById('a11yDarkMode');
+  const rm = document.getElementById('a11yReduceMotion');
+  if(fv) fv.textContent = a11yState.fontSize + '%';
+  if(lv) lv.textContent = LINE_LABELS[a11yState.lineIdx];
+  if(hc) hc.checked = a11yState.highContrast;
+  if(dm) dm.checked = a11yState.darkMode;
+  if(rm) rm.checked = a11yState.reduceMotion;
+}
+async function saveA11y(){ await appStorage.set('a11y', JSON.stringify(a11yState)); }
+async function loadA11y(){
+  try{
+    const res = await appStorage.get('a11y');
+    if(res && res.value) a11yState = { ...A11Y_DEFAULTS, ...JSON.parse(res.value) };
+  }catch(e){}
+  applyA11y();
+}
+
+/* ===================== SECCIONES ===================== */
+const sectionsRoot = document.getElementById('sections');
+
+function sectionShell(id, label){
+  const wrap = document.createElement('div');
+  wrap.className = 'section'; wrap.id = 'sec-' + id;
+  wrap.setAttribute('role','region'); wrap.setAttribute('aria-label', label); wrap.setAttribute('tabindex','-1');
+  return wrap;
+}
+
+function faunaBadgesHTML(stop, dayIdx){
+  if(!stop.wildlife || !stop.wildlife.length) return '';
+  const items = stop.wildlife.filter(k=>FAUNA[k]).map(k=>{
+    const st = faunaStatusDay(k, dayIdx);
+    return `<span class="badge fauna-badge ${STATUS_CLASS[st]}">${FAUNA[k].ico} ${FAUNA[k].label}: ${STATUS_LABEL[st]}</span>`;
+  });
+  return items.length ? `<div class="badges">${items.join('')}</div>` : '';
+}
+
+function faunaSummaryCard(){
+  const first = DAYS[0], last = DAYS[DAYS.length - 1];
+  const rows = FAUNA_ORDER.map(k=>{
+    const st = faunaStatusTrip(k);
+    return `<div class="fauna-sum-row"><span class="fauna-sum-name">${FAUNA[k].ico} ${FAUNA[k].label}</span><span class="fauna-chip ${STATUS_CLASS[st]}">${STATUS_LABEL[st]}</span></div>`;
+  }).join('');
+  const card = document.createElement('div');
+  card.className = 'fauna-summary';
+  card.innerHTML = `
+    <div class="fauna-sum-title">🌿 Naturaleza en tus fechas</div>
+    <div class="fauna-sum-sub">${first.weekdayShort} ${first.dateLabel} – ${last.weekdayShort} ${last.dateLabel}</div>
+    ${rows}
+    <div class="fauna-sum-note">Es un calendario general: confirmá fechas de apertura y condiciones en cada reserva. Más detalle en Tips → Naturaleza.</div>`;
+  return card;
+}
+
+function buildItinerarioSection(){
+  const wrap = sectionShell('itinerario','Itinerario');
+
+  wrap.appendChild(faunaSummaryCard());
+
+  const subTabs = document.createElement('div');
+  subTabs.className = 'tabbar'; subTabs.style.position = 'static'; subTabs.style.borderBottom = 'none'; subTabs.style.padding = '0 0 14px';
+  DAYS.forEach((d, i)=>{
+    const b = document.createElement('button');
+    b.className = 'tab' + (i === 0 ? ' active' : '');
+    b.textContent = `${d.weekdayShort} ${d.dateLabel}`;
+    b.onclick = ()=>{
+      showDay(d.id);
+      [...subTabs.children].forEach(c=>c.classList.remove('active'));
+      b.classList.add('active');
+    };
+    subTabs.appendChild(b);
+  });
+  wrap.appendChild(subTabs);
+
+  DAYS.forEach((day, idx)=>{
+    const dayDiv = document.createElement('div');
+    dayDiv.className = 'day-block';
+    dayDiv.id = 'day-' + day.id;
+    dayDiv.style.display = idx === 0 ? 'block' : 'none';
+
+    dayDiv.innerHTML = `
+      <div class="day-banner">
+        <div class="num">${day.weekday} ${day.dateLabel} · Día ${day.num}</div>
+        <h2>${day.title}</h2>
+        <div class="base">📍 ${day.base}</div>
+      </div>
+      <div class="narrative">${day.narrative}</div>
+    `;
+
+    day.stops.forEach((s, sIdx)=>{
+      const stopId = `${day.id}-stop-${sIdx}`;
+      const card = document.createElement('div');
+      card.className = 'stop';
+      card.innerHTML = `
+        ${photoHTML(s.q, s.ico, s.name)}
+        <span class="stop-visited-badge">✓ Visitado</span>
+        <div class="stop-body">
+          <div class="stop-head-row">
+            <span class="stop-time">${s.time}</span>
+            <label class="visited-toggle">
+              <input type="checkbox" class="visited-check" data-stop="${stopId}">
+              <span>Visitado</span>
+            </label>
+          </div>
+          <h3>${s.name}</h3>
+          <p class="desc">${s.desc}</p>
+          <div class="badges">
+            ${s.duration ? `<span class="badge">⏱ ${s.duration}</span>` : ''}
+            ${s.price ? `<span class="badge">💰 ${s.price}</span>` : ''}
+            ${s.checklist && s.checklist.length ? `<span class="badge stop-progress-badge" data-progress-for="${stopId}">✅ 0/${s.checklist.length}</span>` : ''}
+          </div>
+          ${faunaBadgesHTML(s, idx)}
+          <button class="pill-toggle" data-target="${stopId}" aria-expanded="false" aria-controls="${stopId}">
+            <span class="arrow" aria-hidden="true">▶</span><span class="toggle-label"> Ver más: historia, curiosidad y tips</span>
+          </button>
+          <div class="extra" id="${stopId}">
+            ${s.history ? `<div class="block"><div class="label hist">📜 Historia</div><p>${s.history}</p></div>` : ''}
+            ${s.curiosity ? `<div class="block"><div class="label">💡 Curiosidad</div><p>${s.curiosity}</p></div>` : ''}
+            ${s.tip ? `<div class="block"><div class="label tip">🎒 Tip</div><p>${s.tip}</p></div>` : ''}
+            ${s.seasonTip ? `<div class="block winter-block"><div class="label winter">🌦️ Temporada y clima</div><p>${s.seasonTip}</p></div>` : ''}
+            ${s.how ? `<div class="block how-block"><div class="label how">🚌 Cómo llegar</div><p>${s.how}</p></div>` : ''}
+            ${s.access ? `<div class="block"><div class="label acc">👂 Accesibilidad</div><p>${s.access}</p></div>` : ''}
+            ${s.checklist && s.checklist.length ? `<div class="block">
+              <div class="label check">✅ Checklist para este lugar</div>
+              <div class="stop-checklist" data-stop="${stopId}">
+                ${s.checklist.map((item, i)=>`
+                  <label class="check-item-mini"><input type="checkbox" data-idx="${i}"><span>${item}</span></label>
+                `).join('')}
+              </div>
+            </div>` : ''}
+          </div>
+        </div>
+      `;
+      dayDiv.appendChild(card);
+    });
+    wrap.appendChild(dayDiv);
+  });
+  return wrap;
+}
+
+function showDay(id){
+  document.querySelectorAll('.day-block').forEach(d=>{
+    d.style.display = (d.id === 'day-' + id) ? 'block' : 'none';
+  });
+  observePhotos(document.getElementById('day-' + id));
+}
+
+function faunaTableHTML(){
+  const months = ['E','F','M','A','M','J','J','A','S','O','N','D'];
+  const tripMonths = new Set(DAYS.map((d, i)=>dayMonth(i)));
+  let html = '<div class="fauna-table" role="table" aria-label="Calendario de naturaleza por mes">';
+  html += '<div class="fauna-row head" role="row"><div class="fauna-name"></div>' + months.map((m, i)=>`<div class="fauna-cell hd${tripMonths.has(i+1) ? ' trip' : ''}" role="columnheader">${m}</div>`).join('') + '</div>';
+  FAUNA_ORDER.forEach(k=>{
+    const f = FAUNA[k];
+    html += `<div class="fauna-row" role="row"><div class="fauna-name" role="rowheader">${f.ico} ${f.label}</div>`;
+    for(let m = 1; m <= 12; m++){
+      const st = f.m[m];
+      html += `<div class="fauna-cell ${STATUS_CLASS[st]}${tripMonths.has(m) ? ' trip' : ''}" role="cell" title="${STATUS_LABEL[st]}" aria-label="${STATUS_LABEL[st]}"></div>`;
+    }
+    html += '</div>';
+  });
+  html += '</div>';
+  html += '<div class="fauna-legend"><span class="fauna-chip st-yes">en temporada</span><span class="fauna-chip st-maybe">posible / inicio o fin</span><span class="fauna-chip st-no">fuera de temporada</span></div>';
+  html += '<p class="fauna-legend-note">Los meses de tu viaje aparecen resaltados.</p>';
+  FAUNA_ORDER.forEach(k=>{
+    html += `<div class="tip-card"><h4>${FAUNA[k].ico} ${FAUNA[k].label}</h4><p>${FAUNA[k].note}</p></div>`;
+  });
+  return html;
+}
+
+function buildTipsSection(){
+  const wrap = sectionShell('tips','Tips');
+  wrap.innerHTML = `<h2 class="section-title">Tips, naturaleza e historia</h2>
+    <p class="section-sub">Lo esencial para el viaje, el calendario de naturaleza y la historia de la provincia.</p>
+    <div class="subtab-bar">
+      <button class="subtab active" data-subtab="tips">🎒 Tips</button>
+      <button class="subtab" data-subtab="fauna">🌿 Naturaleza</button>
+      <button class="subtab" data-subtab="historia">📖 Historia</button>
+    </div>
+    <div id="tipsPane"></div>
+    <div id="faunaPane" style="display:none;"></div>
+    <div id="historiaPane" style="display:none;"></div>`;
+
+  const tipsPane = wrap.querySelector('#tipsPane');
+  TIPS.forEach(t=>{
+    const c = document.createElement('div');
+    c.className = 'tip-card';
+    c.innerHTML = `<h4>${t.icon} ${t.title}</h4><p>${t.body}</p>`;
+    tipsPane.appendChild(c);
+  });
+
+  wrap.querySelector('#faunaPane').innerHTML = faunaTableHTML();
+
+  const historiaPane = wrap.querySelector('#historiaPane');
+  HISTORIA.forEach(era=>{
+    const c = document.createElement('div');
+    c.className = 'era-block';
+    c.innerHTML = `
+      <div class="era-header">
+        <span class="era-icon">${era.icon}</span>
+        <div><div class="era-period">${era.period}</div><h4 class="era-title">${era.title}</h4></div>
+      </div>
+      <div class="era-text">${era.paragraphs.map(p=>`<p>${p}</p>`).join('')}</div>`;
+    historiaPane.appendChild(c);
+  });
+
+  const panes = { tips: tipsPane, fauna: wrap.querySelector('#faunaPane'), historia: historiaPane };
+  wrap.querySelectorAll('.subtab').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      wrap.querySelectorAll('.subtab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      Object.keys(panes).forEach(k=>{ panes[k].style.display = (k === btn.dataset.subtab) ? 'block' : 'none'; });
+    });
+  });
+  return wrap;
+}
+
+function buildChecklistSection(){
+  const wrap = sectionShell('checklist','Checklist');
+  wrap.innerHTML = `<h2 class="section-title">Checklist de viaje</h2>
+    <p class="section-sub">Se guarda automáticamente en este dispositivo.</p>
+    <div id="checklistItems"></div>`;
+  return wrap;
+}
+
+function buildExtrasSection(){
+  const wrap = sectionShell('extras','Extras');
+  let html = `<h2 class="section-title">✨ Lugares extras</h2>
+    <p class="section-sub">Opcionales no incluidos en el itinerario — para si sobra tiempo o querés explorar más.</p>`;
+  EXTRAS.forEach(group=>{
+    html += `<h3 class="extras-zone-title">${group.zone}</h3>`;
+    group.places.forEach(p=>{
+      html += `<div class="extras-card">
+        ${photoHTML(p.q, p.ico, p.name, 'extras-photo')}
+        <div class="extras-body">
+          <div class="extras-header">
+            <span class="extras-icon">${p.ico}</span>
+            <h4 class="extras-name">${p.name}</h4>
+            <span class="badge">${p.price}</span>
+          </div>
+          <p class="extras-desc">${p.desc}</p>
+          <div class="extras-tip">🎒 ${p.tip}</div>
+        </div>
+      </div>`;
+    });
+  });
+  wrap.innerHTML = html;
+  return wrap;
+}
+
+/* ===================== CLIMA (Open-Meteo, sin API key) ===================== */
+const CIUDADES = [
+  { name:'Villa de Merlo', lat:-32.3429, lon:-65.0139, from:2, to:5 },
+  { name:'San Luis capital', lat:-33.3017, lon:-66.3378, from:6, to:8 }
+];
+const WMO_DESC = {
+  0:'Despejado', 1:'Mayormente despejado', 2:'Parcialmente nublado', 3:'Nublado',
+  45:'Niebla', 48:'Niebla con escarcha',
+  51:'Llovizna leve', 53:'Llovizna', 55:'Llovizna intensa',
+  61:'Lluvia leve', 63:'Lluvia', 65:'Lluvia intensa',
+  71:'Nieve leve', 73:'Nieve', 75:'Nieve intensa',
+  80:'Lluvias aisladas', 81:'Lluvias', 82:'Lluvias fuertes',
+  85:'Nevadas aisladas', 86:'Nevadas',
+  95:'Tormenta', 96:'Tormenta con granizo', 99:'Tormenta intensa'
+};
+const WMO_ICON = {
+  0:'☀️', 1:'🌤️', 2:'⛅', 3:'☁️', 45:'🌫️', 48:'🌫️',
+  51:'🌦️', 53:'🌦️', 55:'🌧️', 61:'🌦️', 63:'🌧️', 65:'🌧️',
+  71:'🌨️', 73:'❄️', 75:'❄️', 80:'🌦️', 81:'🌧️', 82:'⛈️',
+  85:'🌨️', 86:'❄️', 95:'⛈️', 96:'⛈️', 99:'⛈️'
+};
+const wmoIcon = (c)=> WMO_ICON[c] || '🌡️';
+const wmoDesc = (c)=> WMO_DESC[c] || 'Variable';
+
+function buildClimaSection(){
+  const wrap = sectionShell('clima','Clima');
+  wrap.innerHTML = `
+    <h2 class="section-title">🌤️ Clima del viaje</h2>
+    <p class="section-sub">Pronóstico para Villa de Merlo y San Luis capital. Tocá cada día para ver detalles.</p>
+    <div id="climaContent"><div class="clima-loading">⏳ Cargando pronóstico...</div></div>`;
+  wrap._climaLoaded = false;
+  return wrap;
+}
+
+async function loadClima(){
+  const sec = document.getElementById('sec-clima');
+  if(!sec || sec._climaLoaded) return;
+  sec._climaLoaded = true;
+  const container = document.getElementById('climaContent');
+  try{
+    const dates = DAYS.map(d=>isoDate(d.date));
+    const today = new Date(); today.setHours(0,0,0,0);
+    const firstDiff = Math.round((parseDateInput(dates[0]) - today) / 86400000);
+    const lastDiff = Math.round((parseDateInput(dates[dates.length - 1]) - today) / 86400000);
+    const forecast = firstDiff >= -1 && lastDiff <= 15;
+    const future = firstDiff > 15 || (firstDiff <= 15 && lastDiff > 15);
+    let useDates = dates, refYear = null;
+    if(!forecast && future){
+      useDates = dates.map(s=>{ const d = parseDateInput(s); d.setFullYear(d.getFullYear() - 1); return isoDate(d); });
+      refYear = parseDateInput(useDates[0]).getFullYear();
+    }
+
+    const tz = 'America%2FArgentina%2FBuenos_Aires';
+    const base = forecast
+      ? 'https://api.open-meteo.com/v1/forecast'
+      : 'https://archive-api.open-meteo.com/v1/archive';
+    const daily = forecast
+      ? 'temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum,windspeed_10m_max,precipitation_probability_max'
+      : 'temperature_2m_max,temperature_2m_min,weathercode,precipitation_sum,windspeed_10m_max';
+    let html = '';
+    for(const CIUDAD of CIUDADES){
+    const url = `${base}?latitude=${CIUDAD.lat}&longitude=${CIUDAD.lon}&daily=${daily}&timezone=${tz}&start_date=${useDates[0]}&end_date=${useDates[useDates.length - 1]}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if(!data.daily || !data.daily.time) throw new Error('sin datos');
+    const dd = data.daily;
+
+    html += `<div class="clima-city-title">📍 ${CIUDAD.name}</div><div class="clima-cards">`;
+    DAYS.forEach((day, i)=>{
+      if(day.num < CIUDAD.from || day.num > CIUDAD.to) return;
+      const idx = dd.time.indexOf(useDates[i]);
+      if(idx === -1) return;
+      const max = Math.round(dd.temperature_2m_max[idx]);
+      const min = Math.round(dd.temperature_2m_min[idx]);
+      const code = dd.weathercode[idx];
+      const precip = (dd.precipitation_sum[idx] ?? 0);
+      const wind = Math.round(dd.windspeed_10m_max[idx] ?? 0);
+      const prob = dd.precipitation_probability_max ? (dd.precipitation_probability_max[idx] ?? '—') : null;
+      const windNote = wind >= 35 ? '<div class="clima-wind">💨 Viento fuerte: puede afectar paseos en bote, buceo y miradores expuestos.</div>' : '';
+      html += `<div class="clima-card" onclick="this.classList.toggle('open')">
+        <div class="clima-card-header">
+          <div class="clima-date">${day.weekday} ${day.dateLabel}<div class="clima-date-sub">${day.title}</div></div>
+          <span class="clima-icon">${wmoIcon(code)}</span>
+          <div class="clima-temps"><div class="clima-max">${max}°</div><div class="clima-min">${min}°</div></div>
+        </div>
+        <div class="clima-desc">${wmoDesc(code)}</div>
+        ${windNote}
+        <div class="clima-detail">
+          <div class="clima-detail-item"><span class="clima-detail-label">Lluvia</span><span class="clima-detail-val">${precip.toFixed(1)} mm</span></div>
+          <div class="clima-detail-item"><span class="clima-detail-label">${prob === null ? 'Referencia' : 'Prob. lluvia'}</span><span class="clima-detail-val">${prob === null ? refYear : prob + '%'}</span></div>
+          <div class="clima-detail-item"><span class="clima-detail-label">Viento máx.</span><span class="clima-detail-val">${wind} km/h</span></div>
+          <div class="clima-detail-item"><span class="clima-detail-label">Fuente</span><span class="clima-detail-val">Open-Meteo</span></div>
+        </div>
+      </div>`;
+    });
+    html += '</div>';
+    }
+
+    let disclaimer;
+    if(forecast){
+      disclaimer = '⚠️ El pronóstico es más confiable para los próximos 7 días y puede cambiar. Volvé a consultarlo cerca de la salida.';
+    }else if(future){
+      disclaimer = `📅 Tu viaje todavía no entra en la ventana de pronóstico (unos 15 días). Se muestra el clima que hubo esos mismos días de ${refYear} como referencia: no es un pronóstico. Volvé a consultar cuando se acerque la fecha.`;
+    }else{
+      disclaimer = '📅 Son datos históricos de los días de tu viaje.';
+    }
+    container.innerHTML = html + `<p class="clima-disclaimer">${disclaimer}</p>`;
+  }catch(e){
+    container.innerHTML = `<div class="clima-error">
+      ⚠️ No se pudo cargar el clima. Verificá tu conexión a internet e intentá de nuevo.<br><br>
+      <button onclick="document.getElementById('sec-clima')._climaLoaded=false; loadClima();" style="margin-top:8px;padding:8px 16px;background:var(--verde);color:#fff;border:none;border-radius:8px;font-size:13px;cursor:pointer;">Reintentar</button>
+    </div>`;
+  }
+}
+
+/* ===================== AJUSTES ===================== */
+function buildAjustesSection(){
+  const wrap = sectionShell('ajustes','Ajustes');
+  wrap.innerHTML = `
+    <h2 class="section-title">⚙️ Ajustes</h2>
+    <p class="section-sub">Los cambios se aplican al instante y se guardan automáticamente.</p>
+
+    <div class="ajustes-group">
+      <div class="ajustes-group-title">Tamaño del texto</div>
+      <div class="ajustes-row">
+        <span class="ajustes-row-label">Tamaño de fuente</span>
+        <div class="ajustes-stepper">
+          <button class="ajustes-step-btn" id="fontDecrease" aria-label="Reducir texto">−</button>
+          <span class="ajustes-step-val" id="fontValue">100%</span>
+          <button class="ajustes-step-btn" id="fontIncrease" aria-label="Aumentar texto">+</button>
+        </div>
+      </div>
+      <div class="ajustes-row">
+        <span class="ajustes-row-label">Interlineado</span>
+        <div class="ajustes-stepper">
+          <button class="ajustes-step-btn" id="lineDecrease" aria-label="Reducir interlineado">−</button>
+          <span class="ajustes-step-val" id="lineValue">Normal</span>
+          <button class="ajustes-step-btn" id="lineIncrease" aria-label="Aumentar interlineado">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ajustes-group">
+      <div class="ajustes-group-title">Apariencia</div>
+      <label class="ajustes-toggle-row"><span>Alto contraste</span><input type="checkbox" id="a11yHighContrast"></label>
+      <label class="ajustes-toggle-row"><span>Modo oscuro</span><input type="checkbox" id="a11yDarkMode"></label>
+      <label class="ajustes-toggle-row"><span>Reducir animaciones</span><input type="checkbox" id="a11yReduceMotion"></label>
+    </div>
+
+    <div class="ajustes-group">
+      <div class="ajustes-group-title">Restablecer</div>
+      <button class="ajustes-reset-btn" id="a11yReset">Volver a los valores de accesibilidad originales</button>
+    </div>
+
+    <div class="ajustes-group">
+      <div class="ajustes-group-title">🗑️ Restablecer todo el viaje</div>
+      <p class="ajustes-reset-desc">Borra los tildados de visitas, todos los checklists y vuelve la fecha al día de hoy. No se puede deshacer.</p>
+      <button class="ajustes-reset-all-btn" id="resetAllBtn">Restablecer todo</button>
+      <div class="ajustes-confirm" id="resetConfirm" style="display:none;">
+        <p>¿Estás seguro? Se van a borrar todos los tildados y configuraciones del viaje.</p>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="ajustes-confirm-cancel" id="resetCancel">Cancelar</button>
+          <button class="ajustes-confirm-ok" id="resetConfirmOk">Sí, borrar todo</button>
+        </div>
+      </div>
+    </div>`;
+
+  requestAnimationFrame(()=>{
+    syncA11yControls();
+    const sec = document.getElementById('sec-ajustes');
+    if(!sec) return;
+    sec.querySelector('#fontDecrease').addEventListener('click', ()=>{ if(a11yState.fontSize > 70){ a11yState.fontSize -= 10; applyA11y(); saveA11y(); }});
+    sec.querySelector('#fontIncrease').addEventListener('click', ()=>{ if(a11yState.fontSize < 160){ a11yState.fontSize += 10; applyA11y(); saveA11y(); }});
+    sec.querySelector('#lineDecrease').addEventListener('click', ()=>{ if(a11yState.lineIdx > 0){ a11yState.lineIdx--; applyA11y(); saveA11y(); }});
+    sec.querySelector('#lineIncrease').addEventListener('click', ()=>{ if(a11yState.lineIdx < LINE_VALUES.length - 1){ a11yState.lineIdx++; applyA11y(); saveA11y(); }});
+    sec.querySelector('#a11yHighContrast').addEventListener('change', e=>{ a11yState.highContrast = e.target.checked; applyA11y(); saveA11y(); });
+    sec.querySelector('#a11yDarkMode').addEventListener('change', e=>{ a11yState.darkMode = e.target.checked; applyA11y(); saveA11y(); });
+    sec.querySelector('#a11yReduceMotion').addEventListener('change', e=>{ a11yState.reduceMotion = e.target.checked; applyA11y(); saveA11y(); });
+    sec.querySelector('#a11yReset').addEventListener('click', ()=>{ a11yState = { ...A11Y_DEFAULTS }; applyA11y(); saveA11y(); });
+
+    const resetAllBtn = sec.querySelector('#resetAllBtn');
+    const resetConfirm = sec.querySelector('#resetConfirm');
+    resetAllBtn.addEventListener('click', ()=>{ resetConfirm.style.display = 'block'; resetAllBtn.style.display = 'none'; });
+    sec.querySelector('#resetCancel').addEventListener('click', ()=>{ resetConfirm.style.display = 'none'; resetAllBtn.style.display = 'block'; });
+    sec.querySelector('#resetConfirmOk').addEventListener('click', async ()=>{
+      for(const k of ['checklist-state','stop-checklists-state','visited-stops','trip-config','a11y']){ await appStorage.set(k, null); }
+      tripConfig = { totalDays: 9, arrivalDate: todayISO(), arrivalTime: '21:20', departureTime: '20:45' };
+      rebuildDays();
+      a11yState = { ...A11Y_DEFAULTS };
+      applyA11y();
+      updateHeroEyebrow();
+      renderAll();
+    });
+  });
+  return wrap;
+}
+
+/* ===================== MAPA (Leaflet) ===================== */
+const DAY_COLORS = { d1:"#5B7C8D", d2:"#2F5D3A", d3:"#3C7A5A", d4:"#8C6A1F", d5:"#1F6F8B", d6:"#A0522D", d7:"#0E3B4F", d8:"#D2623A", d9:"#2B2A4C" };
+let leafletMap = null;
+let mapLayers = [];
+
+function buildMapaSection(){
+  const wrap = sectionShell('mapa','Mapa');
+  const filter = document.createElement('div');
+  filter.className = 'map-day-filter';
+  const allChip = document.createElement('button');
+  allChip.className = 'map-chip active'; allChip.dataset.day = 'all'; allChip.textContent = 'Todos';
+  filter.appendChild(allChip);
+  DAYS.forEach(d=>{
+    const chip = document.createElement('button');
+    chip.className = 'map-chip'; chip.dataset.day = d.id;
+    chip.textContent = `${d.weekdayShort} ${d.dateLabel}`;
+    filter.appendChild(chip);
+  });
+  filter.addEventListener('click', (e)=>{
+    const chip = e.target.closest('.map-chip');
+    if(!chip) return;
+    filter.querySelectorAll('.map-chip').forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    if(leafletMap) renderMapMarkers(chip.dataset.day);
+  });
+  wrap.appendChild(filter);
+
+  const note = document.createElement('div');
+  note.className = 'map-note';
+  note.textContent = 'Ubicaciones aproximadas';
+  wrap.appendChild(note);
+
+  const mapDiv = document.createElement('div');
+  mapDiv.id = 'leafletMap';
+  mapDiv.setAttribute('role','application');
+  mapDiv.setAttribute('aria-label','Mapa interactivo con las paradas del itinerario');
+  wrap.appendChild(mapDiv);
+  return wrap;
+}
+
+function initMap(){
+  if(leafletMap || typeof L === 'undefined') return;
+  leafletMap = L.map('leafletMap', { scrollWheelZoom:true }).setView([-32.8, -65.6], 8);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'&copy; OpenStreetMap', maxZoom: 18 }).addTo(leafletMap);
+  renderMapMarkers('all');
+  const mapEl = document.getElementById('leafletMap');
+  if('ResizeObserver' in window){
+    new ResizeObserver(()=>{ leafletMap.invalidateSize(); }).observe(mapEl);
+  }
+  window.addEventListener('orientationchange', ()=>{ setTimeout(()=>leafletMap.invalidateSize(), 250); });
+}
+
+function renderMapMarkers(filterDay){
+  mapLayers.forEach(l => leafletMap.removeLayer(l));
+  mapLayers = [];
+  const daysToShow = filterDay === 'all' ? DAYS : DAYS.filter(d=>d.id === filterDay);
+  const allPoints = [];
+  daysToShow.forEach(day=>{
+    const color = DAY_COLORS[day.id] || '#0E3B4F';
+    const route = [];
+    day.stops.forEach(s=>{
+      if(s.lat == null) return;
+      route.push([s.lat, s.lng]);
+      allPoints.push([s.lat, s.lng]);
+      const icon = L.divIcon({
+        className:'',
+        html:`<div class="day-marker-icon" style="background:${color}">${day.num}</div>`,
+        iconSize:[28,28], iconAnchor:[14,14]
+      });
+      const marker = L.marker([s.lat, s.lng], { icon }).addTo(leafletMap);
+      marker.bindPopup(`
+        <div class="popup-time">${s.time} · Día ${day.num}</div>
+        <div class="popup-name">${s.name}</div>
+        <p class="popup-desc">${s.desc.slice(0, 110)}${s.desc.length > 110 ? '…' : ''}</p>
+      `);
+      mapLayers.push(marker);
+    });
+    if(route.length > 1 && filterDay !== 'all'){
+      mapLayers.push(L.polyline(route, { color, weight:3, dashArray:'6,6', opacity:0.8 }).addTo(leafletMap));
+    }
+  });
+  if(allPoints.length) leafletMap.fitBounds(allPoints, { padding:[30,30] });
+}
+
+/* ===================== RENDER GENERAL ===================== */
+function renderAll(){
+  const mapaSection = document.getElementById('sec-mapa');
+  if(mapaSection) mapaSection.classList.remove('active');
+  if(leafletMap){ try{ leafletMap.remove(); }catch(e){} leafletMap = null; mapLayers = []; }
+
+  sectionsRoot.innerHTML = '';
+  sectionsRoot.appendChild(buildItinerarioSection());
+  sectionsRoot.appendChild(buildMapaSection());
+  sectionsRoot.appendChild(buildClimaSection());
+  sectionsRoot.appendChild(buildExtrasSection());
+  sectionsRoot.appendChild(buildTipsSection());
+  sectionsRoot.appendChild(buildChecklistSection());
+  sectionsRoot.appendChild(buildAjustesSection());
+
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.getElementById('sec-itinerario').classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b=>{ b.classList.remove('active'); b.removeAttribute('aria-current'); });
+  const itinBtn = document.querySelector('.nav-btn[data-target="itinerario"]');
+  if(itinBtn){ itinBtn.classList.add('active'); itinBtn.setAttribute('aria-current','page'); }
+
+  initStopChecklists();
+  initVisitedToggles();
+  renderChecklist();
+  observePhotos(sectionsRoot);
+}
+
+/* expandir / contraer detalle de cada parada */
+document.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.pill-toggle');
+  if(!btn) return;
+  const target = document.getElementById(btn.dataset.target);
+  target.classList.toggle('open');
+  btn.classList.toggle('open');
+  const isOpen = target.classList.contains('open');
+  btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+  btn.querySelector('.toggle-label').textContent = isOpen ? ' Ocultar' : ' Ver más: historia, curiosidad y tips';
+});
+
+/* ===================== NAVEGACIÓN INFERIOR ===================== */
+document.querySelectorAll('.nav-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.nav-btn').forEach(b=>{ b.classList.remove('active'); b.removeAttribute('aria-current'); });
+    btn.classList.add('active');
+    btn.setAttribute('aria-current','page');
+    document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+    const activeSection = document.getElementById('sec-' + btn.dataset.target);
+    activeSection.classList.add('active');
+    if(btn.dataset.target !== 'mapa'){ activeSection.focus({ preventScroll:true }); }
+    if(btn.dataset.target === 'mapa'){
+      initMap();
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{ if(leafletMap) leafletMap.invalidateSize(); }));
+      setTimeout(()=>leafletMap && leafletMap.invalidateSize(), 300);
+    }
+    if(btn.dataset.target === 'clima'){ loadClima(); }
+    observePhotos(activeSection);
+    window.scrollTo({ top:0, behavior:'smooth' });
+  });
+});
+
+/* ===================== CHECKLIST GENERAL ===================== */
+async function renderChecklist(){
+  const root = document.getElementById('checklistItems');
+  if(!root) return;
+  root.innerHTML = '';
+  let saved = {};
+  try{
+    const res = await appStorage.get('checklist-state');
+    if(res && res.value) saved = JSON.parse(res.value);
+  }catch(e){}
+  CHECKLIST_ITEMS.forEach((label, i)=>{
+    const key = 'item-' + i;
+    const checked = !!saved[key];
+    const row = document.createElement('label');
+    row.className = 'check-item' + (checked ? ' done' : '');
+    row.innerHTML = `<input type="checkbox" ${checked ? 'checked' : ''}><span>${label}</span>`;
+    row.querySelector('input').addEventListener('change', async (e)=>{
+      row.classList.toggle('done', e.target.checked);
+      saved[key] = e.target.checked;
+      try{ await appStorage.set('checklist-state', JSON.stringify(saved)); }catch(err){}
+    });
+    root.appendChild(row);
+  });
+}
+
+/* ===================== CHECKLISTS POR PARADA ===================== */
+async function initStopChecklists(){
+  let savedAll = {};
+  try{
+    const res = await appStorage.get('stop-checklists-state');
+    if(res && res.value) savedAll = JSON.parse(res.value);
+  }catch(e){}
+  document.querySelectorAll('.stop-checklist').forEach(container=>{
+    const stopId = container.dataset.stop;
+    const saved = savedAll[stopId] || {};
+    const checkboxes = container.querySelectorAll('input[type="checkbox"]');
+    const updateProgress = ()=>{
+      const total = checkboxes.length;
+      const done = [...checkboxes].filter(c=>c.checked).length;
+      const badge = document.querySelector(`.stop-progress-badge[data-progress-for="${stopId}"]`);
+      if(badge) badge.textContent = `✅ ${done}/${total}`;
+    };
+    checkboxes.forEach(cb=>{
+      const idx = cb.dataset.idx;
+      cb.checked = !!saved[idx];
+      cb.addEventListener('change', async ()=>{
+        saved[idx] = cb.checked;
+        savedAll[stopId] = saved;
+        updateProgress();
+        try{ await appStorage.set('stop-checklists-state', JSON.stringify(savedAll)); }catch(err){}
+      });
+    });
+    updateProgress();
+  });
+}
+
+/* ===================== VISITADO ===================== */
+async function initVisitedToggles(){
+  let saved = {};
+  try{
+    const res = await appStorage.get('visited-stops');
+    if(res && res.value) saved = JSON.parse(res.value);
+  }catch(e){}
+  document.querySelectorAll('.visited-check').forEach(cb=>{
+    const stopId = cb.dataset.stop;
+    const card = cb.closest('.stop');
+    const isVisited = !!saved[stopId];
+    cb.checked = isVisited;
+    card.classList.toggle('is-visited', isVisited);
+    cb.addEventListener('change', async ()=>{
+      saved[stopId] = cb.checked;
+      card.classList.toggle('is-visited', cb.checked);
+      try{ await appStorage.set('visited-stops', JSON.stringify(saved)); }catch(err){}
+    });
+  });
+}
+
+/* ===================== CONFIGURAR VIAJE (modal) ===================== */
+function updateHeroEyebrow(){
+  const eyebrow = document.getElementById('heroEyebrow');
+  if(!eyebrow || !DAYS.length) return;
+  const first = `${DAYS[0].weekdayShort} ${DAYS[0].dateLabel}`;
+  const last = `${DAYS[DAYS.length - 1].weekdayShort} ${DAYS[DAYS.length - 1].dateLabel}`;
+  eyebrow.textContent = `Guía interactiva · ${tripConfig.totalDays} días (${first} – ${last})`;
+}
+
+let pendingArrivalDate = tripConfig.arrivalDate;
+let pendingArrivalTime = tripConfig.arrivalTime;
+let pendingDepartureTime = tripConfig.departureTime;
+let pendingTotalDays = tripConfig.totalDays;
+
+const arrivalDateInput = document.getElementById('arrivalDateInput');
+const arrivalTimeInput = document.getElementById('arrivalTimeInput');
+const departureTimeInput = document.getElementById('departureTimeInput');
+const settingsBackdrop = document.getElementById('settingsBackdrop');
+const settingsBtnEl = document.getElementById('settingsBtn');
+
+function updateDeparturePreview(){
+  const arrival = parseDateInput(pendingArrivalDate);
+  const departure = addDays(arrival, pendingTotalDays - 1);
+  document.getElementById('departurePreview').textContent =
+    `Regreso: sale de San Luis el ${formatWeekday(departure)} ${formatDateShort(departure)} a las ${pendingDepartureTime} hs.`;
+}
+function openSettings(){
+  pendingArrivalDate = tripConfig.arrivalDate;
+  pendingArrivalTime = tripConfig.arrivalTime;
+  pendingDepartureTime = tripConfig.departureTime;
+  pendingTotalDays = tripConfig.totalDays;
+  arrivalDateInput.value = pendingArrivalDate;
+  arrivalTimeInput.value = pendingArrivalTime;
+  departureTimeInput.value = pendingDepartureTime;
+  updateDeparturePreview();
+  settingsBackdrop.classList.add('open');
+  arrivalDateInput.focus();
+}
+function closeSettingsModal(){
+  settingsBackdrop.classList.remove('open');
+  settingsBtnEl.focus();
+}
+
+arrivalDateInput.addEventListener('change', ()=>{ pendingArrivalDate = arrivalDateInput.value || pendingArrivalDate; updateDeparturePreview(); });
+arrivalTimeInput.addEventListener('change', ()=>{ pendingArrivalTime = arrivalTimeInput.value || pendingArrivalTime; });
+departureTimeInput.addEventListener('change', ()=>{ pendingDepartureTime = departureTimeInput.value || pendingDepartureTime; updateDeparturePreview(); });
+settingsBtnEl.addEventListener('click', openSettings);
+document.getElementById('settingsCancel').addEventListener('click', closeSettingsModal);
+settingsBackdrop.addEventListener('click', (e)=>{ if(e.target === settingsBackdrop) closeSettingsModal(); });
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Escape' && settingsBackdrop.classList.contains('open')) closeSettingsModal(); });
+
+document.getElementById('settingsApply').addEventListener('click', async ()=>{
+  tripConfig = {
+    totalDays: pendingTotalDays,
+    arrivalDate: pendingArrivalDate,
+    arrivalTime: pendingArrivalTime,
+    departureTime: pendingDepartureTime
+  };
+  rebuildDays();
+  updateHeroEyebrow();
+  renderAll();
+  settingsBackdrop.classList.remove('open');
+  try{ await appStorage.set('trip-config', JSON.stringify(tripConfig)); }catch(err){}
+});
+
+async function loadTripConfig(){
+  try{
+    const res = await appStorage.get('trip-config');
+    if(res && res.value){
+      const saved = JSON.parse(res.value);
+      if(saved && typeof saved.totalDays === 'number' && saved.arrivalDate){
+        tripConfig = { ...tripConfig, ...saved, totalDays: 9 };
+        rebuildDays();
+        return true;
+      }
+    }
+  }catch(e){}
+  return false;
+}
+
+/* ===================== ARRANQUE ===================== */
+(async function init(){
+  await loadA11y();
+  const hasConfig = await loadTripConfig();
+  updateHeroEyebrow();
+  renderAll();
+  observePhotos(document.querySelector('.hero'));
+  if(!hasConfig) openSettings();   // primera vez: pedir fechas y cantidad de días
+})();
+
+/* ===================== PWA ===================== */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.add('show');
+});
+document.getElementById('installBtn').addEventListener('click', async ()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installBanner').classList.remove('show');
+});
+
+</script>
+</body>
+</html>
