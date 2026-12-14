@@ -700,13 +700,7 @@
 <div class="modal-backdrop" id="settingsBackdrop">
   <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
     <h3 id="modalTitle">Configurar tu viaje</h3>
-    <p class="modal-sub">Elegí cuántos días dura el viaje, la fecha en que salís de Buenos Aires y los horarios de tus micros.</p>
-
-    <label class="modal-label" for="totalDaysInput">Cantidad de días (con los dos viajes en micro)</label>
-    <select id="totalDaysInput" class="modal-input"></select>
-
-    <label class="modal-label" for="merloDaysInput">Cómo repartir los días</label>
-    <select id="merloDaysInput" class="modal-input"></select>
+    <p class="modal-sub">Elegí la fecha en que salís de Buenos Aires, los horarios de tus micros y cuántos días dura el viaje.</p>
 
     <label class="modal-label" for="arrivalDateInput">Fecha de salida desde Buenos Aires</label>
     <input type="date" id="arrivalDateInput" class="modal-input">
@@ -717,6 +711,14 @@
     <label class="modal-label" for="departureTimeInput">Hora del micro de vuelta</label>
     <input type="time" id="departureTimeInput" class="modal-input">
 
+    <label class="modal-label">¿Cuántos días en total?</label>
+    <div class="day-stepper">
+      <button id="dayMinus" class="stepper-btn" aria-label="Menos días">−</button>
+      <span id="dayCount">9</span>
+      <button id="dayPlus" class="stepper-btn" aria-label="Más días">+</button>
+    </div>
+    <p class="modal-hint">Rango disponible: 4 a 15 días, contando los dos viajes en micro.</p>
+    <p class="modal-hint" id="daySplitPreview"></p>
     <p class="modal-hint" id="departurePreview"></p>
 
     <div class="modal-actions">
@@ -2518,23 +2520,6 @@ let pendingDepartureTime = tripConfig.departureTime;
 let pendingTotalDays = tripConfig.totalDays;
 let pendingMerloDays = tripConfig.merloDays;
 
-const totalDaysInput = document.getElementById('totalDaysInput');
-const merloDaysInput = document.getElementById('merloDaysInput');
-for(let n = MIN_DAYS; n <= MAX_DAYS; n++){
-  const o = document.createElement('option');
-  o.value = n; o.textContent = `${n} días`;
-  totalDaysInput.appendChild(o);
-}
-function fillMerloOptions(){
-  const middle = pendingTotalDays - 2;
-  merloDaysInput.innerHTML = '';
-  for(let m = 1; m <= middle - 1; m++){
-    const o = document.createElement('option');
-    o.value = m; o.textContent = `${m} en Merlo · ${middle - m} en San Luis`;
-    merloDaysInput.appendChild(o);
-  }
-  merloDaysInput.value = pendingMerloDays;
-}
 function updateHeroSummary(){
   const p = document.getElementById('heroSummary');
   if(!p) return;
@@ -2560,14 +2545,12 @@ function openSettings(){
   pendingDepartureTime = tripConfig.departureTime;
   pendingTotalDays = tripConfig.totalDays;
   pendingMerloDays = tripConfig.merloDays;
-  totalDaysInput.value = pendingTotalDays;
-  fillMerloOptions();
   arrivalDateInput.value = pendingArrivalDate;
   arrivalTimeInput.value = pendingArrivalTime;
   departureTimeInput.value = pendingDepartureTime;
-  updateDeparturePreview();
+  renderDayStepper();
   settingsBackdrop.classList.add('open');
-  totalDaysInput.focus();
+  arrivalDateInput.focus();
 }
 function closeSettingsModal(){
   settingsBackdrop.classList.remove('open');
@@ -2577,13 +2560,22 @@ function closeSettingsModal(){
 arrivalDateInput.addEventListener('change', ()=>{ pendingArrivalDate = arrivalDateInput.value || pendingArrivalDate; updateDeparturePreview(); });
 arrivalTimeInput.addEventListener('change', ()=>{ pendingArrivalTime = arrivalTimeInput.value || pendingArrivalTime; });
 departureTimeInput.addEventListener('change', ()=>{ pendingDepartureTime = departureTimeInput.value || pendingDepartureTime; updateDeparturePreview(); });
-totalDaysInput.addEventListener('change', ()=>{
-  pendingTotalDays = clampTotalDays(totalDaysInput.value);
-  pendingMerloDays = defaultMerloDays(pendingTotalDays);
-  fillMerloOptions();
+function renderDayStepper(){
+  document.getElementById('dayCount').textContent = pendingTotalDays;
+  document.getElementById('dayMinus').disabled = pendingTotalDays <= MIN_DAYS;
+  document.getElementById('dayPlus').disabled = pendingTotalDays >= MAX_DAYS;
+  const m = pendingMerloDays, sl = pendingTotalDays - 2 - m;
+  document.getElementById('daySplitPreview').textContent =
+    `${m} ${m === 1 ? 'día' : 'días'} en Villa de Merlo y ${sl} en San Luis capital.`;
   updateDeparturePreview();
-});
-merloDaysInput.addEventListener('change', ()=>{ pendingMerloDays = clampMerloDays(pendingTotalDays, merloDaysInput.value); });
+}
+function changeDays(delta){
+  pendingTotalDays = clampTotalDays(pendingTotalDays + delta);
+  pendingMerloDays = defaultMerloDays(pendingTotalDays);
+  renderDayStepper();
+}
+document.getElementById('dayMinus').addEventListener('click', ()=>changeDays(-1));
+document.getElementById('dayPlus').addEventListener('click', ()=>changeDays(1));
 settingsBtnEl.addEventListener('click', openSettings);
 document.getElementById('settingsCancel').addEventListener('click', closeSettingsModal);
 settingsBackdrop.addEventListener('click', (e)=>{ if(e.target === settingsBackdrop) closeSettingsModal(); });
