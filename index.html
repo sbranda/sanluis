@@ -718,7 +718,9 @@
       <button id="dayPlus" class="stepper-btn" aria-label="Más días">+</button>
     </div>
     <p class="modal-hint">Rango disponible: 4 a 15 días, contando los dos viajes en micro.</p>
-    <p class="modal-hint" id="daySplitPreview"></p>
+
+    <label class="modal-label" for="merloDaysInput">¿Cuántos días en Merlo y cuántos en San Luis?</label>
+    <select id="merloDaysInput" class="modal-input"></select>
     <p class="modal-hint" id="departurePreview"></p>
 
     <div class="modal-actions">
@@ -2564,9 +2566,7 @@ function renderDayStepper(){
   document.getElementById('dayCount').textContent = pendingTotalDays;
   document.getElementById('dayMinus').disabled = pendingTotalDays <= MIN_DAYS;
   document.getElementById('dayPlus').disabled = pendingTotalDays >= MAX_DAYS;
-  const m = pendingMerloDays, sl = pendingTotalDays - 2 - m;
-  document.getElementById('daySplitPreview').textContent =
-    `${m} ${m === 1 ? 'día' : 'días'} en Villa de Merlo y ${sl} en San Luis capital.`;
+  fillMerloOptions();
   updateDeparturePreview();
 }
 function changeDays(delta){
@@ -2574,6 +2574,18 @@ function changeDays(delta){
   pendingMerloDays = defaultMerloDays(pendingTotalDays);
   renderDayStepper();
 }
+const merloDaysInput = document.getElementById('merloDaysInput');
+function fillMerloOptions(){
+  const middle = pendingTotalDays - 2;
+  merloDaysInput.innerHTML = '';
+  for(let m = 1; m <= middle - 1; m++){
+    const o = document.createElement('option');
+    o.value = m; o.textContent = `${m} en Merlo · ${middle - m} en San Luis`;
+    merloDaysInput.appendChild(o);
+  }
+  merloDaysInput.value = pendingMerloDays;
+}
+merloDaysInput.addEventListener('change', ()=>{ pendingMerloDays = clampMerloDays(pendingTotalDays, merloDaysInput.value); });
 document.getElementById('dayMinus').addEventListener('click', ()=>changeDays(-1));
 document.getElementById('dayPlus').addEventListener('click', ()=>changeDays(1));
 settingsBtnEl.addEventListener('click', openSettings);
