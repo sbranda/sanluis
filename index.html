@@ -1427,6 +1427,7 @@ const EXTRAS = [
    {
     "name": "Museo Kurteff",
     "q": "metaloplástica museo",
+    "img": "img/museo-kurteff.jpg",
     "ico": "🖼️",
     "price": "Consultar",
     "desc": "Museo de metaloplástica, todos los días de 10 a 18.",
@@ -1693,14 +1694,14 @@ async function resolveImage(q){
   return null;   // sin conexión o sin resultado: queda el ícono
 }
 
-function photoHTML(q, ico, name, extraClass){
-  return `<div class="photo ${extraClass || ''}" data-q="${esc(q)}" role="img" aria-label="${esc(name)}"><span class="photo-ico" aria-hidden="true">${ico || '📍'}</span></div>`;
+function photoHTML(q, ico, name, extraClass, img){
+  return `<div class="photo ${extraClass || ''}" data-q="${esc(q)}"${img ? ` data-img="${esc(img)}"` : ''} role="img" aria-label="${esc(name)}"><span class="photo-ico" aria-hidden="true">${ico || '📍'}</span></div>`;
 }
 
 async function loadPhoto(el){
   if(el.dataset.loaded) return;
   el.dataset.loaded = '1';
-  const info = await resolveImage(el.dataset.q);
+  const info = el.dataset.img ? { src: el.dataset.img } : await resolveImage(el.dataset.q);
   if(!info || !info.src) return;
   const img = new Image();
   img.onload = ()=>{
@@ -2114,7 +2115,7 @@ function buildExtrasSection(){
     html += `<h3 class="extras-zone-title">${group.zone}</h3>`;
     group.places.forEach(p=>{
       html += `<div class="extras-card">
-        ${photoHTML(p.q, p.ico, p.name, 'extras-photo')}
+        ${photoHTML(p.q, p.ico, p.name, 'extras-photo', p.img)}
         <div class="extras-body">
           <div class="extras-header">
             <span class="extras-icon">${p.ico}</span>

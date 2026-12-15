@@ -1,4 +1,4 @@
-const CACHE_NAME = "sanluis-v7";
+const CACHE_NAME = "sanluis-v8";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -7,7 +7,8 @@ const APP_SHELL = [
   "./icon-512.png",
   "./apple-touch-icon.png",
   "./icon-maskable-512.png",
-  "./favicon-32.png"
+  "./favicon-32.png",
+  "./img/museo-kurteff.jpg"
 ];
 
 self.addEventListener("install", (event) => {
