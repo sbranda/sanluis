@@ -1,11 +1,13 @@
-const CACHE_NAME = "sanluis-v5";
+const CACHE_NAME = "sanluis-v6";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./icon-192.png",
   "./icon-512.png",
-  "./apple-touch-icon.png"
+  "./apple-touch-icon.png",
+  "./icon-maskable-512.png",
+  "./favicon-32.png"
 ];
 
 self.addEventListener("install", (event) => {
